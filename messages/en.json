@@ -118,6 +118,7 @@
   "tool.result.background": "Background",
   "tool.result.bg_transparent": "Transparent",
   "tool.result.bg_white": "White",
+  "tool.result.bg_light_gray": "Light gray",
   "tool.result.bg_black": "Black",
   "tool.result.bg_custom": "Custom",
   "tool.result.processed_in": "Processed in {seconds}s on {provider}",

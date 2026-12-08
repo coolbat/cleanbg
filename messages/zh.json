@@ -118,6 +118,7 @@
   "tool.result.background": "背景",
   "tool.result.bg_transparent": "透明",
   "tool.result.bg_white": "白色",
+  "tool.result.bg_light_gray": "浅灰",
   "tool.result.bg_black": "黑色",
   "tool.result.bg_custom": "自定义",
   "tool.result.processed_in": "耗时 {seconds} 秒，使用 {provider}",
