@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import {
   Accordion,
   AccordionContent,
@@ -20,6 +22,33 @@ import { getLocale, localizeUrl } from '@/paraglide/runtime.js';
 
 type IntentLoader = { locale: string };
 
+const INLINE_LINK = /\[([^\]]+)\]\((\/[^)]*|https:\/\/[^)]+)\)/g;
+
+function plainText(text: string): string {
+  return text.replace(INLINE_LINK, '$1');
+}
+
+function InlineText({ text }: { text: string }) {
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const match of text.matchAll(INLINE_LINK)) {
+    const index = match.index ?? 0;
+    parts.push(text.slice(last, index));
+    parts.push(
+      <Link
+        key={index}
+        href={match[2]}
+        className="text-foreground underline underline-offset-4 hover:no-underline"
+      >
+        {match[1]}
+      </Link>,
+    );
+    last = index + match[0].length;
+  }
+  parts.push(text.slice(last));
+  return <>{parts}</>;
+}
+
 function intentHead(id: IntentId, locale: string) {
   const copy = getIntent(id, locale);
   const canonical = localizeUrl(`${envConfigs.app_url}${copy.path}`, {
@@ -40,7 +69,7 @@ function intentHead(id: IntentId, locale: string) {
           mainEntity: copy.faqs.map((item) => ({
             '@type': 'Question',
             name: item.question,
-            acceptedAnswer: { '@type': 'Answer', text: item.answer },
+            acceptedAnswer: { '@type': 'Answer', text: plainText(item.answer) },
           })),
         }),
       },
@@ -96,7 +125,7 @@ function IntentPage({ id }: { id: IntentId }) {
               {copy.h1}
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              {copy.lead}
+              <InlineText text={copy.lead} />
             </p>
           </div>
         </section>
@@ -111,18 +140,18 @@ function IntentPage({ id }: { id: IntentId }) {
           <div className="mx-auto max-w-3xl">
             {copy.caution ? (
               <p className="rounded-2xl border border-border bg-muted/40 px-5 py-4 text-sm leading-relaxed text-foreground">
-                {copy.caution}
+                <InlineText text={copy.caution} />
               </p>
             ) : null}
 
             <div className="mt-10 grid gap-8 sm:grid-cols-2">
               <div>
                 <h2 className="text-lg font-semibold tracking-tight">{chrome.fitHeading}</h2>
-                <p className="mt-2 leading-7 text-muted-foreground">{copy.fit}</p>
+                <p className="mt-2 leading-7 text-muted-foreground"><InlineText text={copy.fit} /></p>
               </div>
               <div>
                 <h2 className="text-lg font-semibold tracking-tight">{chrome.notFitHeading}</h2>
-                <p className="mt-2 leading-7 text-muted-foreground">{copy.notFit}</p>
+                <p className="mt-2 leading-7 text-muted-foreground"><InlineText text={copy.notFit} /></p>
               </div>
             </div>
 
@@ -134,7 +163,7 @@ function IntentPage({ id }: { id: IntentId }) {
                     {item.question}
                   </AccordionTrigger>
                   <AccordionContent className="pb-5 leading-relaxed text-muted-foreground">
-                    {item.answer}
+                    <InlineText text={item.answer} />
                   </AccordionContent>
                 </AccordionItem>
               ))}

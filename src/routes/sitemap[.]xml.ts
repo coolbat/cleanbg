@@ -15,6 +15,9 @@ const STATIC_PATHS = [
   '/logo',
   '/passport-photo',
   '/iphone-heic',
+  '/for-product-photographers',
+  '/for-amazon-sellers',
+  '/for-clothing-sellers',
 ];
 
 type Entry = {

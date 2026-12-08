@@ -6,6 +6,9 @@ export const INTENT_IDS = [
   'logo',
   'passport-photo',
   'iphone-heic',
+  'for-product-photographers',
+  'for-amazon-sellers',
+  'for-clothing-sellers',
 ] as const;
 
 export type IntentId = (typeof INTENT_IDS)[number];
@@ -38,7 +41,7 @@ type Bundle = {
 const en: Bundle = {
   fitHeading: 'A good fit',
   notFitHeading: 'Use another page',
-  relatedHeading: 'Other exports',
+  relatedHeading: 'More pages',
   faqHeading: 'Questions',
   pages: {
     'white-background': {
@@ -191,13 +194,115 @@ const en: Bundle = {
         },
       ],
     },
+    'for-product-photographers': {
+      id: 'for-product-photographers',
+      path: '/for-product-photographers',
+      preset: 'transparent',
+      navLabel: 'Product photographers',
+      title: 'Product Photo Background Remover for Photographers — Free Online',
+      description:
+        'Remove backgrounds from product photos in your browser. Built for product photographers—catalog shots, packshots, and client selects. Free, fast, no signup required on CleanBG.',
+      h1: 'Product Photo Background Remover for Product Photographers',
+      lead: 'Drop your client selects straight from the shoot. Packshots queue in this tab and come out as transparent PNGs at full resolution. Need a catalog white? Switch the background to White before you export. Nothing is uploaded.',
+      fit: 'Packshots and catalog shots of bottles, boxes, shoes, bags, and electronics shot on a seamless or tabletop. A fast first pass of product background removal on a batch of selects, before the retouch handoff or client delivery.',
+      notFit: 'A step-by-step shooting and editing guide — read [remove backgrounds from product photos](/blog/remove-background-from-product-photos) for that. For a plain white export, use [white background](/white-background); for an alpha-only file, use [transparent PNG](/transparent-png).',
+      faqs: [
+        {
+          question: 'Can it handle tethered JPEGs and HEIC product originals?',
+          answer:
+            'Yes. Drop JPEG, PNG, WebP, or HEIC files exported from your tether session or phone. HEIC is decoded locally. Files above 32 megapixels need a smaller export first. RAW files have to be converted in your editor before you drop them.',
+        },
+        {
+          question: 'How do I keep edges clean on fine hair, glass, and reflective metal?',
+          answer:
+            'Switch to Quality mode for a second, closer pass. Check the result on the light and dark previews, then paint stray areas back in or out with the mask brush. Chrome, clear glass, and smoke are still hard for any AI background remover for products — plan a manual pass for those.',
+        },
+        {
+          question: 'Where does this fit next to a Photoshop clipping path?',
+          answer:
+            'Use CleanBG for fast product image background removal on proofs, selects, and simple shapes. Keep pen-tool paths and detailed retouching for hero images and difficult materials. The transparent PNG keeps the original resolution, so it can go straight into your retouch handoff.',
+        },
+        {
+          question: 'Are client images uploaded anywhere?',
+          answer:
+            'No. The model runs in your browser and the files stay on your device. There is no account, no credit count, and no watermark.',
+        },
+      ],
+    },
+    'for-amazon-sellers': {
+      id: 'for-amazon-sellers',
+      path: '/for-amazon-sellers',
+      preset: 'white',
+      navLabel: 'Amazon sellers',
+      title: 'Background Remover for Amazon Sellers — Listing-Ready Photos',
+      description:
+        'Remove backgrounds from Amazon product photos in your browser. Get listing-ready cutouts or pure white backgrounds for main images. Free on CleanBG — not affiliated with Amazon.',
+      h1: 'Background Remover for Amazon Product Listings',
+      lead: 'Drop your SKU photos. The download defaults to a pure white (#FFFFFF) square JPEG for the main image. Switch to Transparent for a PNG you can place in A+ content or lifestyle composites. Photos stay on your device.',
+      fit: 'Main images that need a white background for an Amazon listing, and transparent cutouts for secondary images. Works as a background remover for ecommerce photos on other marketplaces too.',
+      notFit: 'Checking compliance. Read Amazon’s own [product image requirements](https://sellercentral.amazon.com/help/hub/reference/external/G1881) in Seller Central. For general white-background exports, use [white background](/white-background); for cutouts with alpha, use [transparent PNG](/transparent-png).',
+      caution:
+        'CleanBG is not affiliated with, endorsed by, or sponsored by Amazon. It removes backgrounds and fills white on your device. It does not check Amazon’s image requirements and does not guarantee listing approval.',
+      faqs: [
+        {
+          question: 'Does the Amazon main image need a pure white background?',
+          answer:
+            'Amazon’s image guidelines ask for a pure white background on main images. On this page the export is filled with #FFFFFF and padded to a square by default, so one click gives you an Amazon white background. Fill ratio, minimum size, and props are up to you to check in Seller Central.',
+        },
+        {
+          question: 'Should I keep shadows and reflections?',
+          answer:
+            'The cutout removes cast shadows and table reflections along with the background, so the product sits on flat white. If you want a soft shadow, add it in your editor after export, and check that it still fits the current listing rules.',
+        },
+        {
+          question: 'How is this different from other Amazon listing background removers?',
+          answer:
+            'Many hosted tools upload each photo to a server and meter HD downloads with credits or a plan. CleanBG runs the model in your browser: no upload, no account, no watermark, and batches download as a ZIP. See [CleanBG vs remove.bg vs Canva](/blog/cleanbg-vs-remove-bg-and-canva) for a longer comparison.',
+        },
+      ],
+    },
+    'for-clothing-sellers': {
+      id: 'for-clothing-sellers',
+      path: '/for-clothing-sellers',
+      preset: 'transparent',
+      navLabel: 'Clothing sellers',
+      title: 'Background Remover for Clothes & Apparel Sellers — Free',
+      description:
+        'Remove backgrounds from clothing and apparel photos online. Built for clothing sellers—flat lays, hanger shots, and resale listings. Free on CleanBG.',
+      h1: 'Background Remover for Clothes Photos',
+      lead: 'Drop flat lays, hanger shots, and resale photos. The download defaults to a transparent PNG for your shop template. Pick Light gray for a clean studio look. Free, and the photos never leave your device.',
+      fit: 'T-shirts and shirts on a flat lay, dresses on a hanger, denim details, and resale photos taken at home. Lookbook pages, size chart images, and listings when you are selling clothes online.',
+      notFit: 'Virtual try-on or putting clothes on a generated model — CleanBG only removes the background. For a plain white export, use [white background](/white-background); for alpha-only files, use [transparent PNG](/transparent-png).',
+      faqs: [
+        {
+          question: 'How do I handle sheer fabric, mesh, and fringe?',
+          answer:
+            'Switch to Quality mode for fine edges, then check the dark preview where thin threads show up. Use the mask brush to restore a collar, strap, or fringe that was cut off. Very sheer tulle can keep a little of the old background showing through.',
+        },
+        {
+          question: 'Do wrinkles in a flat lay affect the cutout?',
+          answer:
+            'Wrinkles in the garment stay — the tool removes the background, it does not steam the shirt. Wrinkles and shadows in the backdrop matter more. A smooth surface in a color that contrasts with the garment gives the cleanest edge.',
+        },
+        {
+          question: 'Can I process a whole seasonal drop at once?',
+          answer:
+            'Yes. Drop many photos together. They queue in this tab, and you can download the batch as a ZIP. Background and size settings apply to the export. See [batch-remove backgrounds in the browser](/blog/batch-remove-backgrounds-in-browser).',
+        },
+        {
+          question: 'Is this background remover for clothes free?',
+          answer:
+            'Yes. There is no signup, credit count, or watermark. The AI model runs on your device, so the photos are not uploaded.',
+        },
+      ],
+    },
   },
 };
 
 const zh: Bundle = {
   fitHeading: '适合',
   notFitHeading: '换一页',
-  relatedHeading: '其他导出',
+  relatedHeading: '更多页面',
   faqHeading: '常见问题',
   pages: {
     'white-background': {
@@ -338,6 +443,106 @@ const zh: Bundle = {
         {
           question: '下载下来是什么？',
           answer: '默认是原分辨率的透明 PNG，除非你改了背景或格式。HEIC 只是输入格式。',
+        },
+      ],
+    },
+    'for-product-photographers': {
+      id: 'for-product-photographers',
+      path: '/for-product-photographers',
+      preset: 'transparent',
+      navLabel: '产品摄影师',
+      title: '产品摄影师的商品图抠图工具 — 免费在线',
+      description:
+        '在浏览器里去掉产品照片的背景。为产品摄影师而做：目录图、静物 packshot、客户精选片。免费、快速，无需注册。',
+      h1: '给产品摄影师用的商品图去背景工具',
+      lead: '拍完直接把客户精选片拖进来。静物图在这个标签页里排队处理，按原分辨率导出透明 PNG。需要目录白底时，导出前把背景切到「白色」。照片不会上传。',
+      fit: '在无缝背景纸或台面上拍的瓶罐、盒装、鞋包、电子产品等静物 packshot 和目录图。适合在修图交接或交片之前，先快速批量抠一遍。',
+      notFit: '想看拍摄和后期的完整步骤，请读[去除商品照片背景](/blog/remove-background-from-product-photos)。只要一张纯白底文件，用[白底](/white-background)；只要透明通道，用[透明 PNG](/transparent-png)。',
+      faqs: [
+        {
+          question: '联机拍摄导出的 JPEG 和 HEIC 原图能直接处理吗？',
+          answer:
+            '可以。直接拖入联机拍摄或手机导出的 JPEG、PNG、WebP、HEIC。HEIC 在本地解码。超过 3200 万像素的文件需要先导出小一点的尺寸。RAW 需要先在修图软件里转换。',
+        },
+        {
+          question: '发丝、玻璃、反光金属瓶的边缘怎么尽量干净？',
+          answer:
+            '切到「高质量」模式再近距离跑一遍。在浅色底和深色底预览上检查，再用蒙版笔刷补回或擦掉。镀铬、透明玻璃、烟雾对任何 AI 抠图都很难，这类图请预留手工精修。',
+        },
+        {
+          question: '和 Photoshop 钢笔路径抠图怎么分工？',
+          answer:
+            'CleanBG 负责样片、精选片和形状简单的商品，快速出图。主视觉和难处理的材质继续用钢笔路径精修。透明 PNG 保留原分辨率，可以直接交给修图。',
+        },
+        {
+          question: '客户的照片会上传吗？',
+          answer: '不会。模型在浏览器里运行，文件留在你的设备上。没有账号、没有积分，也没有水印。',
+        },
+      ],
+    },
+    'for-amazon-sellers': {
+      id: 'for-amazon-sellers',
+      path: '/for-amazon-sellers',
+      preset: 'white',
+      navLabel: '亚马逊卖家',
+      title: '亚马逊卖家抠图工具 — 上架用商品图',
+      description:
+        '在浏览器里去掉亚马逊商品照片的背景，得到上架用的抠图，或主图用的纯白底。CleanBG 免费使用，与亚马逊无关联。',
+      h1: '给亚马逊商品 Listing 用的抠图工具',
+      lead: '拖入 SKU 照片。下载默认是纯白（#FFFFFF）方形 JPEG，用作主图。切到「透明」可以得到 PNG，放进 A+ 页面或场景合成图。照片留在你的设备上。',
+      fit: '亚马逊 Listing 需要白底的主图，以及做副图用的透明抠图。其他电商平台的商品图同样适用。',
+      notFit: '检查是否合规。请看 Seller Central 里亚马逊自己的[商品图片要求](https://sellercentral.amazon.com/help/hub/reference/external/G1881)。只要通用白底导出，用[白底](/white-background)；需要透明通道，用[透明 PNG](/transparent-png)。',
+      caution:
+        'CleanBG 与亚马逊没有任何关联，也未获其认可或赞助。它只在你的设备上去掉背景并填充白色，不检查亚马逊的图片要求，也不保证 Listing 通过审核。',
+      faqs: [
+        {
+          question: '亚马逊主图必须是纯白底吗？',
+          answer:
+            '亚马逊的图片规范要求主图使用纯白背景。这一页默认把空白填成 #FFFFFF 并垫成方形，一键得到白底主图。商品占比、最小尺寸、道具等要求请自己在 Seller Central 对照。',
+        },
+        {
+          question: '阴影和倒影要保留吗？',
+          answer:
+            '抠图会连同背景一起去掉投影和台面倒影，商品落在平整的白底上。想要柔和阴影，请导出后在修图软件里加，并确认仍符合当前的上架规则。',
+        },
+        {
+          question: '和其他亚马逊抠图工具有什么不同？',
+          answer:
+            '很多在线工具会把每张照片传到服务器，高清下载按积分或套餐计费。CleanBG 在浏览器里运行模型：不上传、无账号、无水印，批量结果可以打包成 ZIP 下载。更完整的对比见 [CleanBG、remove.bg 和 Canva 对比](/blog/cleanbg-vs-remove-bg-and-canva)。',
+        },
+      ],
+    },
+    'for-clothing-sellers': {
+      id: 'for-clothing-sellers',
+      path: '/for-clothing-sellers',
+      preset: 'transparent',
+      navLabel: '服装卖家',
+      title: '服装卖家抠图工具 — 衣服照片去背景，免费',
+      description:
+        '在线去掉衣服和服饰照片的背景。为服装卖家而做：平铺图、挂拍图、二手转卖图。CleanBG 免费使用。',
+      h1: '衣服照片去背景',
+      lead: '拖入平铺图、挂拍图和转卖照片。下载默认是透明 PNG，方便套进店铺模板。想要干净的影棚效果，选「浅灰」背景。免费，照片不会离开你的设备。',
+      fit: '平铺的 T 恤和衬衫、挂拍的连衣裙、牛仔细节图，以及在家拍的二手转卖照片。适合 Lookbook、尺码表配图和网上卖衣服的商品页。',
+      notFit: '虚拟试衣，或者把衣服穿到生成的模特身上——CleanBG 只去背景。只要纯白底文件，用[白底](/white-background)；只要透明通道，用[透明 PNG](/transparent-png)。',
+      faqs: [
+        {
+          question: '薄纱、网纱和流苏的边缘怎么处理？',
+          answer:
+            '切到「高质量」模式处理细边，再看深色底预览，细线在那里更明显。衣领、肩带或流苏被切掉了，用蒙版笔刷补回来。很透的网纱可能仍会透出一点原来的背景。',
+        },
+        {
+          question: '平铺时衣服有褶皱，会影响抠图吗？',
+          answer:
+            '衣服上的褶皱会保留——工具只去背景，不会帮你熨衣服。背景布上的褶皱和阴影影响更大。用平整、和衣服颜色反差明显的底面，边缘最干净。',
+        },
+        {
+          question: '季节上新的一批图能一起处理吗？',
+          answer:
+            '可以。一次拖入多张，它们在这个标签页里排队，处理完可以打包成 ZIP 下载。背景和尺寸设置在导出时生效。参见[在浏览器里批量去背景](/blog/batch-remove-backgrounds-in-browser)。',
+        },
+        {
+          question: '这个衣服抠图工具免费吗？',
+          answer: '免费。不用注册，没有积分，没有水印。AI 模型在你的设备上运行，照片不会上传。',
         },
       ],
     },

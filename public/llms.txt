@@ -12,6 +12,9 @@ Processing uses MIT-licensed ONNX models (BEN2, BiRefNet Lite) via Transformers.
 - [Logo background removal](https://cleanbg.app/logo): Remove backgrounds from logos in the browser.
 - [Portrait background](https://cleanbg.app/passport-photo): Portrait cutouts for photos (not an official ID photo service).
 - [iPhone HEIC](https://cleanbg.app/iphone-heic): Remove backgrounds from iPhone HEIC photos in the browser.
+- [For product photographers](https://cleanbg.app/for-product-photographers): Product photo background remover for packshots, catalog shots, and client selects.
+- [For Amazon sellers](https://cleanbg.app/for-amazon-sellers): White-background main images and transparent cutouts for Amazon listings (not affiliated with Amazon).
+- [For clothing sellers](https://cleanbg.app/for-clothing-sellers): Background remover for clothes photos: flat lays, hanger shots, and resale listings.
 - [Blog](https://cleanbg.app/blog): Guides on background removal, privacy, and running AI in the browser.
 
 ## Blog

@@ -75,6 +75,7 @@ function errorLabel(code: string, message: string): string {
 const BACKGROUNDS: { id: string; bg: PreviewBackground; label: () => string }[] = [
   { id: 'transparent', bg: { type: 'transparent' }, label: () => m['tool.result.bg_transparent']() },
   { id: 'white', bg: { type: 'color', color: '#ffffff' }, label: () => m['tool.result.bg_white']() },
+  { id: 'light-gray', bg: { type: 'color', color: '#f2f2f2' }, label: () => m['tool.result.bg_light_gray']() },
   { id: 'black', bg: { type: 'color', color: '#000000' }, label: () => m['tool.result.bg_black']() },
 ];
 
