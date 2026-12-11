@@ -166,6 +166,10 @@ export const zh: IntentBundle = {
       notFit: '提交官方证件照。尺寸、头部位置、表情和背景色号都不是这一页会检查的项目。',
       caution:
         'CleanBG 只在本地去掉背景。它不制作官方护照、签证或证件照，也不声称符合任何国家的规格。',
+      swatches: [
+        { label: '证件照红', color: '#d9001b' },
+        { label: '证件照蓝', color: '#438edb' },
+      ],
       faqs: [
         {
           question: '这是官方护照照片吗？',

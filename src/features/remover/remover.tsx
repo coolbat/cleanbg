@@ -94,8 +94,25 @@ const SIZES: { id: string; value: number | null; label: () => string }[] = [
   { id: '512', value: 512, label: () => '512' },
 ];
 
-export function Remover({ preset: presetId = 'default' }: { preset?: ToolPresetId }) {
+export type ExtraSwatch = { label: string; color: string };
+
+export function Remover({
+  preset: presetId = 'default',
+  swatches,
+}: {
+  preset?: ToolPresetId;
+  /** Page-specific background colours (e.g. red / blue for ID photos). */
+  swatches?: ExtraSwatch[];
+}) {
   const preset = TOOL_PRESETS[presetId];
+  const backgrounds = [
+    ...BACKGROUNDS,
+    ...(swatches ?? []).map((swatch, index) => ({
+      id: `swatch-${index}`,
+      bg: { type: 'color', color: swatch.color } as PreviewBackground,
+      label: () => swatch.label,
+    })),
+  ];
   const {
     state,
     quality,
@@ -138,7 +155,7 @@ export function Remover({ preset: presetId = 'default' }: { preset?: ToolPresetI
   const background: PreviewBackground =
     bgId === 'custom'
       ? { type: 'color', color: customColor }
-      : (BACKGROUNDS.find((b) => b.id === bgId)?.bg ?? { type: 'transparent' });
+      : (backgrounds.find((b) => b.id === bgId)?.bg ?? { type: 'transparent' });
   const composited = bgId === 'image' || bgId === 'blur' || shadow;
 
   /** The decoded original of a job (same size as its cutout), cached. */
@@ -283,7 +300,7 @@ export function Remover({ preset: presetId = 'default' }: { preset?: ToolPresetI
     }
   };
 
-  const bgKind = bgId === 'custom' || BACKGROUNDS.some((b) => b.id === bgId && b.bg.type === 'color')
+  const bgKind = bgId === 'custom' || backgrounds.some((b) => b.id === bgId && b.bg.type === 'color')
     ? 'color'
     : bgId;
 
@@ -681,7 +698,7 @@ export function Remover({ preset: presetId = 'default' }: { preset?: ToolPresetI
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-muted-foreground">{m['tool.result.background']()}</span>
                   <div className="flex items-center gap-1.5">
-                    {BACKGROUNDS.map((b) => (
+                    {backgrounds.map((b) => (
                       <button
                         key={b.id}
                         type="button"

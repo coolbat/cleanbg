@@ -227,7 +227,7 @@ function IntentPage({ id }: { id: IntentId }) {
 
         <section id="tool" className="scroll-mt-20 px-4 pb-12">
           <div className="mx-auto max-w-4xl">
-            <Remover preset={copy.preset} />
+            <Remover preset={copy.preset} swatches={copy.swatches} />
           </div>
         </section>
 

@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 
+import { localeIntlTags } from '@/config/locale';
 import { baseLocale } from '@/paraglide/runtime.js';
 
 /**
@@ -113,9 +114,10 @@ export function getLocalPosts(locale: string): BlogPost[] {
 }
 
 export function formatPostDate(dateIso: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale === 'zh' ? 'zh-CN' : 'en-US', {
+  const longMonth = locale === 'zh' || locale === 'ja';
+  return new Intl.DateTimeFormat(localeIntlTags[locale] ?? 'en-US', {
     year: 'numeric',
-    month: locale === 'zh' ? 'long' : 'short',
+    month: longMonth ? 'long' : 'short',
     day: 'numeric',
   }).format(new Date(dateIso));
 }

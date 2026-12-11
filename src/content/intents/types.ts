@@ -39,6 +39,8 @@ export type IntentPageCopy = {
   notFit: string;
   caution?: string;
   comparison?: IntentComparison;
+  /** Extra background colours offered on this page, e.g. red/blue for ID photos. */
+  swatches?: { label: string; color: string }[];
   faqs: IntentFaq[];
 };
 

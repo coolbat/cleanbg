@@ -1,4 +1,10 @@
+import { de } from './de';
 import { en } from './en';
+import { es } from './es';
+import { fr } from './fr';
+import { id } from './id';
+import { ja } from './ja';
+import { pt } from './pt';
 import { zh } from './zh';
 import {
   INTENT_IDS,
@@ -17,6 +23,12 @@ export * from './types';
 const BUNDLES: Record<string, IntentBundle> = {
   en,
   zh,
+  es,
+  pt,
+  de,
+  fr,
+  ja,
+  id,
 };
 
 /** Locales with their own landing-page copy (hreflang / sitemap targets). */

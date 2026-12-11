@@ -15,6 +15,8 @@ import { SECURITY_HEADERS } from './src/lib/security-headers.ts';
 // are no server-side secrets.
 loadEnvFiles();
 
+const PREFIXED_LOCALES = ['zh', 'es', 'pt', 'de', 'fr', 'ja', 'id'];
+
 export default defineConfig({
   resolve: {
     tsconfigPaths: true,
@@ -53,20 +55,22 @@ export default defineConfig({
       outputStructure: 'message-modules',
       cookieName: 'PARAGLIDE_LOCALE',
       strategy: ['url', 'cookie', 'baseLocale'],
+      // "as-needed" prefixes: every locale except en lives under /<locale>.
+      // Keep in sync with project.inlang/settings.json and
+      // LOCALE_PREFIXES in src/lib/short-path-redirect.ts.
       urlPatterns: [
         // Bare locale homes match without a trailing-slash redirect.
         {
           pattern: '/',
           localized: [
-            ['zh', '/zh'],
+            ...PREFIXED_LOCALES.map((loc) => [loc, `/${loc}`] as [string, string]),
             ['en', '/'],
           ],
         },
-        // "as-needed" prefix: zh under /zh, en (default) unprefixed.
         {
           pattern: '/:path(.*)?',
           localized: [
-            ['zh', '/zh/:path(.*)?'],
+            ...PREFIXED_LOCALES.map((loc) => [loc, `/${loc}/:path(.*)?`] as [string, string]),
             ['en', '/:path(.*)?'],
           ],
         },
