@@ -4,11 +4,11 @@ import { Footer } from '@/blocks/footer';
 import { Header } from '@/blocks/header';
 import { BlogCard } from '@/components/blog-card';
 import { envConfigs } from '@/config';
-import { formatPostDate } from '@/content/posts';
+import { BLOG_POST_SLUGS, formatPostDate, postLocales } from '@/content/posts';
 import { getBlogPostsFn } from '@/content/posts/server';
-import { localeAlternateLinks, shareMeta } from '@/lib/seo';
+import { localeAlternateLinks, localizedUrl, shareMeta } from '@/lib/seo';
 import { m } from '@/paraglide/messages.js';
-import { getLocale, localizeUrl } from '@/paraglide/runtime.js';
+import { baseLocale, getLocale, locales } from '@/paraglide/runtime.js';
 
 export const Route = createFileRoute('/blog/')({
   loader: async () => {
@@ -17,18 +17,24 @@ export const Route = createFileRoute('/blog/')({
     return { locale, posts };
   },
   head: ({ loaderData }) => {
-    const locale = loaderData?.locale;
-    const urlFor = (loc: string) =>
-      localizeUrl(`${envConfigs.app_url}/blog`, { locale: loc as any }).href;
+    const locale = loaderData?.locale ?? baseLocale;
+    // The list is only worth indexing in locales that have posts of their own.
+    const available = locales.filter((loc) =>
+      BLOG_POST_SLUGS.some((slug) => postLocales(slug).includes(loc)),
+    );
+    const contentLocale = available.includes(locale as (typeof locales)[number])
+      ? locale
+      : baseLocale;
+    const url = localizedUrl('/blog', contentLocale);
     return {
       meta: shareMeta(
         `${m['blog.title']({}, { locale: locale as any })} | ${envConfigs.app_name}`,
         m['blog.description']({}, { locale: locale as any }),
-        urlFor(locale ?? 'en'),
+        url,
       ),
       links: [
-        { rel: 'canonical', href: urlFor(locale ?? 'en') },
-        ...localeAlternateLinks('/blog'),
+        { rel: 'canonical', href: url },
+        ...localeAlternateLinks('/blog', available),
       ],
     };
   },

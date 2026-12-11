@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 
 import type { BlogPostDetail } from './index';
-import { getLocalPosts, loadLocalPost } from './index';
+import { getLocalPosts, loadLocalPost, postLocales } from './index';
 
 /**
  * All blog posts, newest first. Posts are local MDX files only — there is
@@ -30,6 +30,8 @@ export const getBlogPostFn = createServerFn()
       description: meta.description,
       image: meta.image,
       createdAt: new Date(meta.created_at).toISOString(),
+      updatedAt: new Date(meta.updated_at ?? meta.created_at).toISOString(),
+      locales: postLocales(data.slug),
       authorName: meta.author_name,
       authorImage: meta.author_image,
       source: 'local',

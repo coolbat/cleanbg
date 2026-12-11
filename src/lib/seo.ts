@@ -1,5 +1,5 @@
 import { envConfigs } from '@/config';
-import { locales, localizeUrl } from '@/paraglide/runtime.js';
+import { baseLocale, locales, localizeUrl } from '@/paraglide/runtime.js';
 
 export function appOrigin(): string {
   return envConfigs.app_url.replace(/\/$/, '');
@@ -29,13 +29,20 @@ export function shareMeta(title: string, description: string, url: string) {
   ];
 }
 
-/** hreflang links (including x-default) for a site path such as `/blog`. */
-export function localeAlternateLinks(path: string) {
+/**
+ * hreflang links (including x-default) for a site path such as `/blog`.
+ * Pass `available` when only some locales have their own copy of the page
+ * (e.g. a blog post written in two languages); other locales are left out
+ * so search engines are not pointed at an English fallback.
+ */
+export function localeAlternateLinks(path: string, available?: readonly string[]) {
   const origin = appOrigin();
   const hrefFor = (locale: (typeof locales)[number]) =>
     localizeUrl(`${origin}${path || '/'}`, { locale }).href;
+  const targets = available ? locales.filter((loc) => available.includes(loc)) : locales;
+  if (targets.length < 2) return [];
   return [
-    ...locales.map((loc) => ({
+    ...targets.map((loc) => ({
       rel: 'alternate' as const,
       hrefLang: loc,
       href: hrefFor(loc),
@@ -43,7 +50,36 @@ export function localeAlternateLinks(path: string) {
     {
       rel: 'alternate' as const,
       hrefLang: 'x-default',
-      href: hrefFor('en'),
+      href: hrefFor(baseLocale),
     },
   ];
+}
+
+/** Canonical URL of `path` in `locale`. */
+export function localizedUrl(path: string, locale: string): string {
+  return localizeUrl(`${appOrigin()}${path || '/'}`, {
+    locale: locale as (typeof locales)[number],
+  }).href;
+}
+
+export function breadcrumbJsonLd(items: { name: string; url: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
+}
+
+export function organizationJsonLd() {
+  return {
+    '@type': 'Organization',
+    name: envConfigs.app_name,
+    url: `${appOrigin()}/`,
+    logo: `${appOrigin()}/icon-512.png`,
+  };
 }

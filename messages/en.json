@@ -1,6 +1,5 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-
   "common.nav.open_menu": "Open menu",
   "common.nav.close_menu": "Close menu",
   "common.nav.theme_light": "Light",
@@ -8,19 +7,16 @@
   "common.nav.theme_system": "System",
   "common.pages.back_to_home": "Back to home",
   "common.pages.last_updated": "Last updated",
-
   "landing.nav.features": "Features",
   "landing.nav.faq": "FAQ",
   "landing.nav.blog": "Blog",
   "landing.nav.cta": "Remove background",
-
   "landing.hero.eyebrow": "100% in your browser. Nothing is uploaded.",
   "landing.hero.headline": "Remove the background from an image, without uploading it.",
   "landing.meta.title": "Remove background from image — free, no upload | CleanBG",
   "landing.hero.subheadline": "A free, unlimited background remover that runs an AI model on your own device. No account, no watermark, no file limits — and your photos never leave your computer.",
   "landing.hero.cta": "Remove background",
   "landing.hero.note": "Works offline once the model is cached · PNG with transparency · HD output",
-
   "landing.features.title": "Everything remove.bg did, minus the upload",
   "landing.features.description": "The model runs inside your browser with WebGPU. Your images stay in memory on your device from start to finish.",
   "landing.features.private.title": "Private by design",
@@ -35,7 +31,6 @@
   "landing.features.offline.description": "The model downloads once and is cached by your browser. Install the app (PWA) and it keeps working offline.",
   "landing.features.open.title": "Open models, honest licenses",
   "landing.features.open.description": "Built only on MIT-licensed models so the tool can stay free forever, with attribution to the researchers who made it possible.",
-
   "landing.faq.title": "Frequently asked questions",
   "landing.faq.description": "Short answers about privacy, quality and how this stays free.",
   "landing.faq.upload.question": "Is my image really not uploaded anywhere?",
@@ -52,11 +47,9 @@
   "landing.faq.heic.answer": "Yes. Safari on iPhone and Mac decodes HEIC natively. Other browsers convert the file locally with libheif (LGPL) — still on your device, never uploaded. See the licenses page for the legal notice.",
   "landing.faq.batch.question": "Can I process more than one image?",
   "landing.faq.batch.answer": "Drop several files at once. They queue locally, then you can download a ZIP of the results. You can also paint on the mask to keep or erase areas the model missed.",
-
-  "landing.cta.headline": "remove.bg is closing. Your photos don't need to move to the cloud.",
+  "landing.cta.headline": "remove.bg has shut down. Your photos still don't need the cloud.",
   "landing.cta.subheadline": "Drop an image and get a transparent PNG in seconds, processed entirely on your device.",
   "landing.cta.button": "Try it now",
-
   "landing.footer.tagline": "Background removal that never leaves your device.",
   "landing.footer.uses": "Uses",
   "landing.footer.product": "Product",
@@ -71,23 +64,19 @@
   "landing.footer.privacy": "Privacy Policy",
   "landing.footer.terms": "Terms of Service",
   "landing.footer.licenses": "Licenses",
-
   "landing.blog.title": "From the blog",
   "landing.blog.description": "Guides on background removal, privacy and running AI in the browser.",
   "landing.blog.view_all": "View all posts",
-
   "blog.title": "Blog",
   "blog.description": "Guides on background removal, privacy and running AI in the browser.",
   "blog.no_posts": "No posts yet — check back soon.",
   "blog.back_to_blog": "Back to blog",
   "blog.read_more": "Read more",
-
   "tool.dropzone.title": "Drop an image here",
   "tool.dropzone.subtitle": "or click to choose · paste from clipboard · several files at once",
   "tool.dropzone.formats": "JPG, PNG, WebP, GIF, BMP, AVIF, HEIC · processed on your device",
   "tool.dropzone.button": "Choose image",
   "tool.dropzone.sample": "Try a sample",
-
   "tool.progress.preparing": "Preparing image…",
   "tool.progress.downloading": "Downloading model ({size}) — one time only",
   "tool.progress.loading_cached": "Loading cached model…",
@@ -98,7 +87,6 @@
   "tool.progress.switching": "Switching to a compatible model…",
   "tool.progress.done": "Background removed",
   "tool.progress.cancel": "Cancel",
-
   "tool.result.original": "Original",
   "tool.result.result": "Result",
   "tool.result.download_png": "Download PNG",
@@ -122,20 +110,16 @@
   "tool.result.bg_black": "Black",
   "tool.result.bg_custom": "Custom",
   "tool.result.processed_in": "Processed in {seconds}s on {provider}",
-
   "tool.quality.label": "Mode",
   "tool.quality.fast": "Fast",
   "tool.quality.quality": "Quality",
   "tool.quality.hint": "Quality re-runs the model on zoomed-in edge tiles for finer hair. Takes a few extra seconds.",
-
   "tool.engine.webgpu": "GPU",
   "tool.engine.wasm": "CPU",
   "tool.engine.model_ben2": "BEN2",
   "tool.engine.model_lite": "BiRefNet Lite",
-
   "tool.privacy.badge": "Nothing leaves your device",
   "tool.privacy.detail": "This page has no upload endpoint. Processing happens in your browser.",
-
   "tool.error.unsupported": "That file type isn't supported. Try JPG, PNG, WebP, GIF, BMP, AVIF or HEIC.",
   "tool.batch.add": "Add images",
   "tool.batch.queued": "Waiting in queue…",
@@ -152,5 +136,28 @@
   "tool.error.model_load": "The local model could not be loaded. Check your connection and try again.",
   "tool.error.inference": "Background removal failed on this device. Try a smaller image or a different browser.",
   "tool.error.cancelled": "Cancelled.",
-  "tool.error.retry": "Try again"
+  "tool.error.retry": "Try again",
+  "common.breadcrumb.home": "Home",
+  "landing.verify.title": "Don’t take our word for it",
+  "landing.verify.description": "Three checks that take a minute and prove your photo never leaves this device.",
+  "landing.verify.network.title": "Watch the Network tab",
+  "landing.verify.network.description": "Open DevTools → Network, then remove a background. You will see the model download once and no request carrying your image.",
+  "landing.verify.offline.title": "Turn off Wi‑Fi",
+  "landing.verify.offline.description": "After your first image, go offline and drop another. The tool keeps working and the badge under it switches to “Offline”.",
+  "landing.verify.source.title": "Read the source",
+  "landing.verify.source.description": "The whole site is open source on GitHub. There is no upload endpoint to find, because there is no server that could receive one.",
+  "tool.result.bg_image": "Change photo",
+  "tool.result.bg_image_choose": "Use your own background photo",
+  "tool.result.bg_blur": "Blur the original background",
+  "tool.result.shadow": "Shadow",
+  "tool.upgrade.downloading": "Sharper HD model downloading in the background · {percent}%",
+  "tool.upgrade.ready": "HD model ready. Re-run this image for finer edges.",
+  "tool.upgrade.rerun": "Re-run in HD",
+  "tool.history.title": "Recent",
+  "tool.history.note": "saved only in this browser",
+  "tool.history.clear": "Clear",
+  "tool.history.off": "Turn off",
+  "tool.history.on": "Keep recent results in this browser",
+  "tool.history.remove": "Remove from recent",
+  "tool.privacy.offline": "Offline — still working on this device"
 }

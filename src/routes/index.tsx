@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { Header } from '@/blocks/header';
 import { Hero } from '@/blocks/hero';
 import { Features } from '@/blocks/features';
+import { Verify } from '@/blocks/verify';
 import { FAQ, getFaqItems } from '@/blocks/faq';
 import { Blog } from '@/blocks/blog';
 import { CTA } from '@/blocks/cta';
@@ -31,6 +32,7 @@ function HomePage() {
           </div>
         </section>
         <Features />
+        <Verify />
         <FAQ />
         <Blog posts={posts} />
         <CTA />

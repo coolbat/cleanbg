@@ -9,18 +9,20 @@ import { reportEngineEvent } from '../telemetry';
 import { BackgroundRemovalError } from './errors';
 import { HEIC_MIME_TYPES, NATIVE_IMAGE_MIME_TYPES, isHeicFile } from './formats';
 import { BEN2, BIREFNET_LITE, MODELS } from './models';
-import type {
-  EngineChoice,
-  GpuHints,
-  HardwareHints,
-  RemovalProgress,
-  RemovalQuality,
-  RemovalResultMeta,
-  WorkerInitConfig,
-  WorkerToMainMessage,
+import {
+  engineKey,
+  type EngineChoice,
+  type GpuHints,
+  type HardwareHints,
+  type RemovalProgress,
+  type RemovalQuality,
+  type RemovalResultMeta,
+  type UpgradeStatus,
+  type WorkerInitConfig,
+  type WorkerToMainMessage,
 } from './types';
 
-export type { EngineChoice, RemovalProgress, RemovalQuality } from './types';
+export type { EngineChoice, RemovalProgress, RemovalQuality, UpgradeStatus } from './types';
 export { BackgroundRemovalError, isCancelled } from './errors';
 export { IMAGE_ACCEPT_ATTRIBUTE } from './formats';
 export { MODELS, formatBytes } from './models';
@@ -84,6 +86,30 @@ function rememberFailure(key: string) {
     localStorage.setItem(FAILURE_KEY, JSON.stringify(records));
   } catch {
     // Storage may be unavailable (private mode); in-session memory still works.
+  }
+}
+
+// Engines that finished loading on this device. Their weights are in the
+// browser cache, so the worker can load them without the fast-start detour.
+const WARM_KEY = `cleanbg:warm-engines:v1:${BEN2.revision.slice(0, 8)}:${BIREFNET_LITE.revision.slice(0, 8)}`;
+
+function readWarmEngines(): string[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(WARM_KEY) ?? '[]');
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberWarm(choice: EngineChoice) {
+  try {
+    const warm = new Set(readWarmEngines());
+    if (warm.has(engineKey(choice))) return;
+    warm.add(engineKey(choice));
+    localStorage.setItem(WARM_KEY, JSON.stringify([...warm]));
+  } catch {
+    // Storage unavailable: the Cache API check in the worker still works.
   }
 }
 
@@ -204,7 +230,18 @@ class BackgroundRemover {
   private ready: Promise<EngineChoice[]> | null = null;
   private nextId = 1;
   private readonly pending = new Map<number, Pending>();
+  private readonly upgradeListeners = new Set<(status: UpgradeStatus) => void>();
   plan: EngineChoice[] = [];
+  upgrade: UpgradeStatus = { state: 'idle', progress: 0 };
+
+  /** Follow the background HD-model download. Returns an unsubscribe. */
+  onUpgrade(listener: (status: UpgradeStatus) => void): () => void {
+    this.upgradeListeners.add(listener);
+    listener(this.upgrade);
+    return () => {
+      this.upgradeListeners.delete(listener);
+    };
+  }
 
   /** Spin up the worker and plan engines. Idempotent. */
   init(): Promise<EngineChoice[]> {
@@ -226,6 +263,7 @@ class BackgroundRemover {
         // an absolute origin-based URL so `/models` works in dev.
         modelHost: rawHost ? new URL(rawHost, location.origin).href : '',
         disabledEngines: readFailures(),
+        warmEngines: readWarmEngines(),
         forceEngine: import.meta.env.DEV
           ? new URLSearchParams(location.search).get('bg-engine') ?? undefined
           : undefined,
@@ -300,11 +338,18 @@ class BackgroundRemover {
           persistent: msg.persistent,
         });
         break;
+      case 'upgrade':
+        this.upgrade = msg.status;
+        if (msg.status.state === 'ready' && msg.status.engine) rememberWarm(msg.status.engine);
+        for (const listener of this.upgradeListeners) listener(msg.status);
+        break;
       case 'prepared':
+        rememberWarm(msg.engine);
         this.pending.get(msg.id)?.resolve(msg.engine);
         this.pending.delete(msg.id);
         break;
       case 'result':
+        rememberWarm(msg.meta.engine);
         this.pending.get(msg.id)?.resolve({ bitmap: msg.bitmap, ...msg.meta });
         this.pending.delete(msg.id);
         break;
@@ -323,6 +368,10 @@ class BackgroundRemover {
       if (id !== 0) p.reject(error);
     }
     this.pending.clear();
+    if (this.upgrade.state === 'downloading') {
+      this.upgrade = { state: 'idle', progress: 0 };
+      for (const listener of this.upgradeListeners) listener(this.upgrade);
+    }
     this.worker?.terminate();
     this.worker = null;
     this.ready = null;

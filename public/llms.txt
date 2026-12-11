@@ -24,7 +24,7 @@ Processing uses MIT-licensed ONNX models (BEN2, BiRefNet Lite) via Transformers.
 - [Remove backgrounds from product photos](https://cleanbg.app/blog/remove-background-from-product-photos): A browser-based workflow for product image cutouts and exports.
 - [Batch-remove backgrounds in the browser](https://cleanbg.app/blog/batch-remove-backgrounds-in-browser): Describes local image queues, mask editing, and ZIP downloads.
 - [CleanBG vs remove.bg vs Canva](https://cleanbg.app/blog/cleanbg-vs-remove-bg-and-canva): Compares background removal tools, including privacy, cost, and batch workflows.
-- [remove.bg shutdown and alternatives](https://cleanbg.app/blog/remove-bg-shutting-down-alternative): Covers the announced shutdown and options for continuing background removal.
+- [remove.bg shutdown and alternatives](https://cleanbg.app/blog/remove-bg-shutting-down-alternative): What happened when remove.bg closed on 1 December 2026 (credits, API, plugins) and how to keep removing backgrounds without uploads.
 
 ## Optional
 

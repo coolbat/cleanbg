@@ -9,7 +9,7 @@
 import { shouldUseSingleThreadedWasm } from './capabilities';
 import { BackgroundRemovalError } from './errors';
 import { inspectMask, type InferenceMask } from './image';
-import { MODELS } from './models';
+import { MODELS, modelUrl } from './models';
 import { engineKey, type EngineChoice, type HardwareHints } from './types';
 
 type Transformers = typeof import('@huggingface/transformers');
@@ -42,12 +42,16 @@ export type LoadProgress = (progress: number, phase: 'download' | 'init') => voi
 interface EngineConfig {
   hints: HardwareHints;
   modelHost: string;
+  /** Engine keys the main thread has seen load on this device before. */
+  warmEngines?: string[];
 }
 
 interface EngineLoad {
   promise: Promise<Engine>;
   listeners: Set<LoadProgress>;
   last?: { progress: number; phase: 'download' | 'init' };
+  /** The engine finished loading and can run immediately. */
+  ready: boolean;
 }
 
 let transformersPromise: Promise<Transformers> | null = null;
@@ -70,6 +74,30 @@ export function markEngineFailed(choice: EngineChoice): void {
 
 export function isEngineDisabled(choice: EngineChoice): boolean {
   return failed.has(engineKey(choice));
+}
+
+/** Loaded and ready to run without waiting. */
+export function isEngineReady(choice: EngineChoice): boolean {
+  return engines.get(engineKey(choice))?.ready === true;
+}
+
+/**
+ * Best-effort check that an engine's weights are already on the device, so
+ * loading it costs no download. Looks in the Cache API (where Transformers.js
+ * stores model files) and trusts the main thread's record of engines that
+ * loaded here before. Any doubt answers false.
+ */
+export async function isEngineCached(choice: EngineChoice): Promise<boolean> {
+  if (!config) return false;
+  if (config.warmEngines?.includes(engineKey(choice))) return true;
+  if (typeof caches === 'undefined') return false;
+  const definition = MODELS[choice.model];
+  const url = modelUrl(definition, config.modelHost || undefined);
+  try {
+    return Boolean(await caches.match(url));
+  } catch {
+    return false;
+  }
 }
 
 export function firstUsable(plan: EngineChoice[]): EngineChoice | null {
@@ -210,12 +238,21 @@ export function getEngine(choice: EngineChoice, onProgress: LoadProgress): Promi
   let load = engines.get(key);
   if (!load) {
     const listeners = new Set<LoadProgress>();
-    const entry: EngineLoad = { listeners, promise: Promise.resolve() as unknown as Promise<Engine> };
+    const entry: EngineLoad = {
+      listeners,
+      promise: Promise.resolve() as unknown as Promise<Engine>,
+      ready: false,
+    };
     const broadcast: LoadProgress = (progress, phase) => {
       entry.last = { progress, phase };
       for (const listener of listeners) listener(progress, phase);
     };
-    entry.promise = loadEngine(choice, broadcast).catch((error) => {
+    entry.promise = loadEngine(choice, broadcast).then(
+      (engine) => {
+        entry.ready = true;
+        return engine;
+      },
+    ).catch((error) => {
       if (engines.get(key) === entry) engines.delete(key);
       throw new BackgroundRemovalError(
         'model-load-failed',

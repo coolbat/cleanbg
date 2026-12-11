@@ -2,29 +2,37 @@ import {
   Check,
   Copy,
   Download,
+  Droplets,
+  History,
+  Image as ImageIcon,
   ImagePlus,
   Loader2,
   Paintbrush,
   RotateCcw,
   ShieldCheck,
+  Sparkles,
   Upload,
+  WifiOff,
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { track } from '@/lib/analytics';
 import { IMAGE_ACCEPT_ATTRIBUTE } from '@/lib/bg/formats';
 import { formatBytes } from '@/lib/bg/models';
-import type { ExportFormat } from '@/lib/bg/compose';
+import type { BackgroundFill, ExportFormat, ExportOptions } from '@/lib/bg/compose';
 import type { EngineChoice, RemovalProgress, RemovalQuality } from '@/lib/bg/types';
+import type { HistoryEntry } from '@/lib/history';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 
 import { CompareView, backgroundStyle, type PreviewBackground } from './compare-view';
 import { MaskEditor } from './mask-editor';
 import { TOOL_PRESETS, type ToolPresetId } from './presets';
-import { useRemover, type RemoverJob } from './use-remover';
+import { useOnline } from './use-online';
+import { useRemover, type ImageSource, type RemoverJob } from './use-remover';
 
 function progressLabel(p: RemovalProgress): string {
   switch (p.stage) {
@@ -92,14 +100,23 @@ export function Remover({ preset: presetId = 'default' }: { preset?: ToolPresetI
     state,
     quality,
     plan,
+    upgrade,
+    history,
+    historyOn,
+    restoreHistory,
+    removeHistory,
+    clearAllHistory,
+    toggleHistory,
     process,
     processFiles,
     reset,
     retry,
+    retryJob,
     selectJob,
     changeQuality,
     applyEdit,
   } = useRemover();
+  const online = useOnline();
   const inputRef = useRef<HTMLInputElement>(null);
   const addInputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -111,27 +128,126 @@ export function Remover({ preset: presetId = 'default' }: { preset?: ToolPresetI
   const [crop, setCrop] = useState(false);
   const [square, setSquare] = useState(preset.square);
   const [sizeId, setSizeId] = useState('original');
+  const [shadow, setShadow] = useState(false);
+  const [bgImage, setBgImage] = useState<{ bitmap: ImageBitmap; url: string } | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const bgInputRef = useRef<HTMLInputElement>(null);
+  const originals = useRef(new Map<string, Promise<ImageBitmap>>());
 
+  // Solid colours preview with CSS; photo, blur and shadow are composited.
   const background: PreviewBackground =
     bgId === 'custom'
       ? { type: 'color', color: customColor }
       : (BACKGROUNDS.find((b) => b.id === bgId)?.bg ?? { type: 'transparent' });
+  const composited = bgId === 'image' || bgId === 'blur' || shadow;
 
-  const exportOptions = {
+  /** The decoded original of a job (same size as its cutout), cached. */
+  const originalFor = useCallback((job: RemoverJob): Promise<ImageBitmap> => {
+    let pending = originals.current.get(job.id);
+    if (!pending) {
+      pending = import('@/lib/bg/client').then((client) => client.decodeImage(job.file));
+      pending.catch(() => originals.current.delete(job.id));
+      originals.current.set(job.id, pending);
+    }
+    return pending;
+  }, []);
+
+  useEffect(() => {
+    const cache = originals.current;
+    return () => {
+      for (const pending of cache.values()) void pending.then((b) => b.close()).catch(() => undefined);
+      cache.clear();
+    };
+  }, []);
+
+  const backgroundFor = async (job: RemoverJob): Promise<BackgroundFill> => {
+    if (bgId === 'blur') return { type: 'blur', image: await originalFor(job) };
+    if (bgId === 'image' && bgImage) return { type: 'image', image: bgImage.bitmap };
+    return background.type === 'color'
+      ? { type: 'color', color: background.color }
+      : { type: 'transparent' };
+  };
+  const backgroundForRef = useRef(backgroundFor);
+  backgroundForRef.current = backgroundFor;
+
+  const selectedJob =
+    state.phase === 'active'
+      ? (state.jobs.find((j) => j.id === state.selectedId) ?? state.jobs[0])
+      : undefined;
+
+  // Composite preview for photo / blur / shadow (CSS cannot show those).
+  useEffect(() => {
+    const job = selectedJob;
+    if (!composited || job?.status !== 'done' || !job.result) {
+      setPreviewUrl((previous) => {
+        if (previous) URL.revokeObjectURL(previous);
+        return null;
+      });
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const { exportCutout } = await import('@/lib/bg/compose');
+      const blob = await exportCutout(job.result!.bitmap, {
+        background: await backgroundForRef.current(job),
+        shadow,
+        format: 'image/webp',
+        quality: 0.9,
+        maxDimension: 1600,
+      });
+      if (cancelled) return;
+      const url = URL.createObjectURL(blob);
+      setPreviewUrl((previous) => {
+        if (previous) URL.revokeObjectURL(previous);
+        return url;
+      });
+    })().catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [composited, selectedJob?.id, selectedJob?.resultUrl, bgId, bgImage, shadow, customColor]);
+
+  const baseExportOptions: ExportOptions = {
     format,
     cropToSubject: crop,
     square,
+    shadow,
     filenameTag: preset.filenameTag,
     maxDimension: SIZES.find((s) => s.id === sizeId)?.value ?? undefined,
-    background:
-      background.type === 'color' ? { type: 'color' as const, color: background.color } : { type: 'transparent' as const },
   };
 
   const pickFiles = useCallback(
-    (files: FileList | File[] | null | undefined) => {
-      if (files && files.length) processFiles(files);
+    (files: FileList | File[] | null | undefined, source: ImageSource = 'picker') => {
+      if (files && files.length) processFiles(files, source);
     },
     [processFiles],
+  );
+
+  const chooseBackgroundImage = async (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    try {
+      const { decodeImage } = await import('@/lib/bg/client');
+      const bitmap = await decodeImage(file);
+      setBgImage((previous) => {
+        if (previous) {
+          previous.bitmap.close();
+          URL.revokeObjectURL(previous.url);
+        }
+        return { bitmap, url: URL.createObjectURL(file) };
+      });
+      setBgId('image');
+      track('background_photo');
+    } catch (error) {
+      toast.error(String(error));
+    }
+  };
+
+  useEffect(
+    () => () => {
+      if (bgImage) URL.revokeObjectURL(bgImage.url);
+    },
+    [bgImage],
   );
 
   useEffect(() => {
@@ -139,7 +255,7 @@ export function Remover({ preset: presetId = 'default' }: { preset?: ToolPresetI
       const items = e.clipboardData?.files;
       if (items && items.length) {
         e.preventDefault();
-        pickFiles(items);
+        pickFiles(items, 'paste');
       }
     };
     window.addEventListener('paste', onPaste);
@@ -153,7 +269,7 @@ export function Remover({ preset: presetId = 'default' }: { preset?: ToolPresetI
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragging(false);
-    pickFiles(e.dataTransfer.files);
+    pickFiles(e.dataTransfer.files, 'drop');
   };
 
   const loadSample = async (e: React.MouseEvent) => {
@@ -161,28 +277,50 @@ export function Remover({ preset: presetId = 'default' }: { preset?: ToolPresetI
     try {
       const res = await fetch('/samples/portrait.jpg');
       const blob = await res.blob();
-      process(new File([blob], 'sample-portrait.jpg', { type: 'image/jpeg' }));
+      process(new File([blob], 'sample-portrait.jpg', { type: 'image/jpeg' }), 'sample');
     } catch (error) {
       toast.error(String(error));
     }
   };
 
+  const bgKind = bgId === 'custom' || BACKGROUNDS.some((b) => b.id === bgId && b.bg.type === 'color')
+    ? 'color'
+    : bgId;
+
   const downloadJob = async (job: RemoverJob) => {
     if (job.status !== 'done' || !job.result) return;
     const { exportCutout, downloadBlob, suggestFilename } = await import('@/lib/bg/compose');
-    const blob = await exportCutout(job.result.bitmap, exportOptions);
+    const blob = await exportCutout(job.result.bitmap, {
+      ...baseExportOptions,
+      background: await backgroundFor(job),
+    });
     downloadBlob(blob, suggestFilename(job.file.name, format, preset.filenameTag));
+    track('result_download', {
+      format: format.replace('image/', ''),
+      background: bgKind,
+      shadow,
+      square,
+      crop,
+      size: sizeId,
+      preset: preset.id,
+    });
   };
 
   const downloadAll = async (jobs: RemoverJob[]) => {
     const done = jobs.filter((j) => j.status === 'done' && j.result);
     if (!done.length) return;
     const { zipCutouts, downloadBlob } = await import('@/lib/bg/compose');
-    const blob = await zipCutouts(
-      done.map((j) => ({ bitmap: j.result!.bitmap, name: j.file.name })),
-      exportOptions,
-    );
+    const items = [];
+    for (const j of done) {
+      items.push({ bitmap: j.result!.bitmap, name: j.file.name, background: await backgroundFor(j) });
+    }
+    const blob = await zipCutouts(items, baseExportOptions);
     downloadBlob(blob, 'cleanbg-batch.zip');
+    track('batch_zip_download', {
+      count: done.length,
+      format: format.replace('image/', ''),
+      background: bgKind,
+    });
   };
 
   const copyResult = async (job: RemoverJob) => {
@@ -190,13 +328,15 @@ export function Remover({ preset: presetId = 'default' }: { preset?: ToolPresetI
     try {
       const { exportCutout } = await import('@/lib/bg/compose');
       const blob = await exportCutout(job.result.bitmap, {
-        ...exportOptions,
+        ...baseExportOptions,
+        background: await backgroundFor(job),
         format: 'image/png',
       });
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
       setCopied(true);
       toast.success(m['tool.result.copied']());
       setTimeout(() => setCopied(false), 1500);
+      track('result_copy', { background: bgKind });
     } catch (error) {
       toast.error(String(error));
     }
@@ -228,12 +368,59 @@ export function Remover({ preset: presetId = 'default' }: { preset?: ToolPresetI
     </div>
   );
 
-  const privacyBadge = (
+  const privacyBadge = online ? (
     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
       <ShieldCheck className="size-3.5 text-emerald-600" />
       {m['tool.privacy.badge']()}
     </span>
+  ) : (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+      <WifiOff className="size-3.5" />
+      {m['tool.privacy.offline']()}
+    </span>
   );
+
+  const historyStrip =
+    historyOn && history.length ? (
+      <div className="rounded-2xl border border-border bg-card p-3">
+        <div className="mb-2 flex items-center justify-between gap-3 px-1">
+          <p className="inline-flex items-center gap-1.5 text-sm font-medium">
+            <History className="size-4 text-muted-foreground" />
+            {m['tool.history.title']()}
+            <span className="font-normal text-muted-foreground">· {m['tool.history.note']()}</span>
+          </p>
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="sm" onClick={() => void clearAllHistory()}>
+              {m['tool.history.clear']()}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => void toggleHistory(false)}>
+              {m['tool.history.off']()}
+            </Button>
+          </div>
+        </div>
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {history.map((entry) => (
+            <HistoryThumb
+              key={entry.id}
+              entry={entry}
+              onOpen={() => void restoreHistory(entry)}
+              onRemove={() => void removeHistory(entry.id)}
+            />
+          ))}
+        </div>
+      </div>
+    ) : null;
+
+  const historyOffNote = !historyOn ? (
+    <button
+      type="button"
+      onClick={() => void toggleHistory(true)}
+      className="inline-flex items-center gap-1.5 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+    >
+      <History className="size-3.5" />
+      {m['tool.history.on']()}
+    </button>
+  ) : null;
 
   const hiddenInput = (ref: React.RefObject<HTMLInputElement | null>, onPick: (files: FileList | null) => void) => (
     <input
@@ -307,6 +494,8 @@ export function Remover({ preset: presetId = 'default' }: { preset?: ToolPresetI
             {qualityToggle}
           </div>
         </div>
+        {historyStrip}
+        {historyOffNote ? <div className="px-1">{historyOffNote}</div> : null}
       </div>
     );
   }
@@ -430,13 +619,44 @@ export function Remover({ preset: presetId = 'default' }: { preset?: ToolPresetI
           <>
             <CompareView
               originalUrl={selected.originalUrl}
-              resultUrl={selected.resultUrl}
+              resultUrl={composited && previewUrl ? previewUrl : selected.resultUrl}
               width={selected.result.width}
               height={selected.result.height}
-              background={background}
+              background={composited ? { type: 'transparent' } : background}
               labels={{ original: m['tool.result.original'](), result: m['tool.result.result']() }}
               className="max-h-[70vh] bg-card"
             />
+
+            {selected.result.engine.model !== 'ben2' &&
+            upgrade.engine?.model === 'ben2' &&
+            (upgrade.state === 'downloading' || upgrade.state === 'ready') ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-muted/40 px-4 py-3 text-sm">
+                <p className="inline-flex items-center gap-2 text-muted-foreground">
+                  {upgrade.state === 'downloading' ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="size-4 text-foreground" />
+                  )}
+                  {upgrade.state === 'downloading'
+                    ? m['tool.upgrade.downloading']({
+                        percent: String(Math.round(upgrade.progress * 100)),
+                      })
+                    : m['tool.upgrade.ready']()}
+                </p>
+                {upgrade.state === 'ready' ? (
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      track('hd_rerun');
+                      retryJob(selected.id);
+                    }}
+                  >
+                    <RotateCcw data-icon="inline-start" />
+                    {m['tool.upgrade.rerun']()}
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
 
             {preset.dualPreview ? (
               <div className="grid gap-3 sm:grid-cols-2">
@@ -496,6 +716,70 @@ export function Remover({ preset: presetId = 'default' }: { preset?: ToolPresetI
                         aria-label={m['tool.result.bg_custom']()}
                       />
                     </label>
+                    <button
+                      type="button"
+                      title={m['tool.result.bg_blur']()}
+                      aria-label={m['tool.result.bg_blur']()}
+                      aria-pressed={bgId === 'blur'}
+                      onClick={() => {
+                        setBgId('blur');
+                        track('background_blur');
+                      }}
+                      className={cn(
+                        'flex size-7 items-center justify-center rounded-full border transition-shadow',
+                        bgId === 'blur' ? 'border-foreground ring-2 ring-foreground/30' : 'border-border',
+                      )}
+                      style={{
+                        backgroundImage: `url(${selected.originalUrl})`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                      }}
+                    >
+                      <Droplets className="size-3.5 text-white drop-shadow" />
+                    </button>
+                    <button
+                      type="button"
+                      title={m['tool.result.bg_image_choose']()}
+                      aria-label={m['tool.result.bg_image_choose']()}
+                      aria-pressed={bgId === 'image'}
+                      onClick={() =>
+                        bgImage && bgId !== 'image' ? setBgId('image') : bgInputRef.current?.click()
+                      }
+                      className={cn(
+                        'flex size-7 items-center justify-center overflow-hidden rounded-full border bg-muted transition-shadow',
+                        bgId === 'image' ? 'border-foreground ring-2 ring-foreground/30' : 'border-border',
+                      )}
+                      style={
+                        bgImage
+                          ? {
+                              backgroundImage: `url(${bgImage.url})`,
+                              backgroundSize: 'cover',
+                              backgroundPosition: 'center',
+                            }
+                          : undefined
+                      }
+                    >
+                      {bgImage ? null : <ImageIcon className="size-3.5 text-muted-foreground" />}
+                    </button>
+                    <input
+                      ref={bgInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        void chooseBackgroundImage(e.target.files);
+                        e.target.value = '';
+                      }}
+                    />
+                    {bgId === 'image' && bgImage ? (
+                      <button
+                        type="button"
+                        onClick={() => bgInputRef.current?.click()}
+                        className="ml-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                      >
+                        {m['tool.result.bg_image']()}
+                      </button>
+                    ) : null}
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -514,6 +798,17 @@ export function Remover({ preset: presetId = 'default' }: { preset?: ToolPresetI
                       onChange={(e) => setSquare(e.target.checked)}
                     />
                     {m['tool.result.square']()}
+                  </label>
+                  <label className="inline-flex items-center gap-2 text-muted-foreground">
+                    <input
+                      type="checkbox"
+                      checked={shadow}
+                      onChange={(e) => {
+                        setShadow(e.target.checked);
+                        if (e.target.checked) track('shadow_on');
+                      }}
+                    />
+                    {m['tool.result.shadow']()}
                   </label>
                   <label className="inline-flex items-center gap-2 text-muted-foreground">
                     {m['tool.result.size']()}
@@ -608,6 +903,44 @@ export function Remover({ preset: presetId = 'default' }: { preset?: ToolPresetI
         </div>
         {qualityToggle}
       </div>
+    </div>
+  );
+}
+
+function HistoryThumb({
+  entry,
+  onOpen,
+  onRemove,
+}: {
+  entry: HistoryEntry;
+  onOpen: () => void;
+  onRemove: () => void;
+}) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    const next = URL.createObjectURL(entry.thumb);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [entry.thumb]);
+  return (
+    <div className="group relative shrink-0">
+      <button
+        type="button"
+        onClick={onOpen}
+        title={entry.name}
+        className="block h-16 w-16 overflow-hidden rounded-xl border border-border"
+        style={backgroundStyle({ type: 'transparent' })}
+      >
+        {url ? <img src={url} alt={entry.name} className="size-full object-contain" /> : null}
+      </button>
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={m['tool.history.remove']()}
+        className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground opacity-0 shadow-sm transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+      >
+        <X className="size-3" />
+      </button>
     </div>
   );
 }
