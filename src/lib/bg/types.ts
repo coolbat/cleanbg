@@ -105,6 +105,18 @@ export interface WorkerInitConfig {
   disabledEngines: string[];
   /** Dev-only: restrict the plan to this engine key (e.g. "birefnet-lite:wasm"). */
   forceEngine?: string;
+  /** Engine keys that loaded on this device before (weights likely cached). */
+  warmEngines?: string[];
+}
+
+/**
+ * Background download of the HD model after a first result from the lite
+ * model ("fast start"). `progress` is 0..1.
+ */
+export interface UpgradeStatus {
+  state: 'idle' | 'downloading' | 'ready' | 'failed';
+  progress: number;
+  engine?: EngineChoice;
 }
 
 export type MainToWorkerMessage =
@@ -124,6 +136,7 @@ export type WorkerToMainMessage =
       persistent: boolean;
     }
   | { type: 'prepared'; id: number; engine: EngineChoice }
+  | { type: 'upgrade'; status: UpgradeStatus }
   | {
       type: 'result';
       id: number;

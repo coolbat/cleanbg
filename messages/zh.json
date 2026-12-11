@@ -1,6 +1,5 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-
   "common.nav.open_menu": "打开菜单",
   "common.nav.close_menu": "关闭菜单",
   "common.nav.theme_light": "浅色",
@@ -8,19 +7,16 @@
   "common.nav.theme_system": "跟随系统",
   "common.pages.back_to_home": "返回首页",
   "common.pages.last_updated": "最后更新",
-
   "landing.nav.features": "功能",
   "landing.nav.faq": "常见问题",
   "landing.nav.blog": "博客",
   "landing.nav.cta": "去除背景",
-
   "landing.hero.eyebrow": "100% 在浏览器本地完成，不上传任何图片",
   "landing.hero.headline": "去除图片背景，照片不上传。",
   "landing.meta.title": "去除图片背景 — 免费、不上传 | CleanBG",
   "landing.hero.subheadline": "免费、无限次的 AI 抠图工具，模型直接在你的设备上运行。无需注册，没有水印，不限张数，照片全程不上传。",
   "landing.hero.cta": "去除背景",
   "landing.hero.note": "模型缓存后可离线使用 · 输出透明 PNG · 高清原图尺寸",
-
   "landing.features.title": "remove.bg 能做的，这里都能做，但不用上传",
   "landing.features.description": "模型通过 WebGPU 在你的浏览器内运行，图片从头到尾只存在于你设备的内存里。",
   "landing.features.private.title": "隐私天生安全",
@@ -35,7 +31,6 @@
   "landing.features.offline.description": "模型只需下载一次，之后由浏览器缓存。可安装为 PWA 应用，断网也能继续抠图。",
   "landing.features.open.title": "开源模型，许可清晰",
   "landing.features.open.description": "仅使用 MIT 许可的模型，因此工具可以永久免费，并向创造这些模型的研究者致谢。",
-
   "landing.faq.title": "常见问题",
   "landing.faq.description": "关于隐私、效果，以及它为什么能一直免费。",
   "landing.faq.upload.question": "我的图片真的不会被上传吗？",
@@ -52,11 +47,9 @@
   "landing.faq.heic.answer": "可以。iPhone 和 Mac 上的 Safari 能原生解码 HEIC；其他浏览器会在本地用 libheif（LGPL）转换，图片仍然不上传。许可说明见许可证页面。",
   "landing.faq.batch.question": "可以一次处理多张图吗？",
   "landing.faq.batch.answer": "一次拖入多张即可。它们会在本地排队处理，完成后可打包成 ZIP 下载。也可以用画笔修补模型漏掉或切多的区域。",
-
-  "landing.cta.headline": "remove.bg 要关站了，你的照片不需要搬去云端。",
+  "landing.cta.headline": "remove.bg 已经关站，你的照片依然不需要上云。",
   "landing.cta.subheadline": "拖入一张图片，几秒钟得到透明 PNG，全程在你的设备上完成。",
   "landing.cta.button": "立即试用",
-
   "landing.footer.tagline": "永不离开你设备的抠图工具。",
   "landing.footer.uses": "用途",
   "landing.footer.product": "产品",
@@ -71,23 +64,19 @@
   "landing.footer.privacy": "隐私政策",
   "landing.footer.terms": "服务条款",
   "landing.footer.licenses": "许可证",
-
   "landing.blog.title": "博客",
   "landing.blog.description": "关于抠图、隐私以及在浏览器中运行 AI 的指南。",
   "landing.blog.view_all": "查看全部文章",
-
   "blog.title": "博客",
   "blog.description": "关于抠图、隐私以及在浏览器中运行 AI 的指南。",
   "blog.no_posts": "暂无文章，敬请期待。",
   "blog.back_to_blog": "返回博客",
   "blog.read_more": "阅读更多",
-
   "tool.dropzone.title": "把图片拖到这里",
   "tool.dropzone.subtitle": "或点击选择 · 支持粘贴 · 可一次多张",
   "tool.dropzone.formats": "JPG、PNG、WebP、GIF、BMP、AVIF、HEIC · 在你的设备上处理",
   "tool.dropzone.button": "选择图片",
   "tool.dropzone.sample": "试试示例图",
-
   "tool.progress.preparing": "准备图片…",
   "tool.progress.downloading": "下载模型（{size}）— 仅需一次",
   "tool.progress.loading_cached": "加载已缓存的模型…",
@@ -98,7 +87,6 @@
   "tool.progress.switching": "切换到兼容模型…",
   "tool.progress.done": "背景已去除",
   "tool.progress.cancel": "取消",
-
   "tool.result.original": "原图",
   "tool.result.result": "结果",
   "tool.result.download_png": "下载 PNG",
@@ -122,20 +110,16 @@
   "tool.result.bg_black": "黑色",
   "tool.result.bg_custom": "自定义",
   "tool.result.processed_in": "耗时 {seconds} 秒，使用 {provider}",
-
   "tool.quality.label": "模式",
   "tool.quality.fast": "快速",
   "tool.quality.quality": "高质量",
   "tool.quality.hint": "高质量模式会在放大的边缘区块上重复运行模型，发丝更精细，多花几秒钟。",
-
   "tool.engine.webgpu": "GPU",
   "tool.engine.wasm": "CPU",
   "tool.engine.model_ben2": "BEN2",
   "tool.engine.model_lite": "BiRefNet Lite",
-
   "tool.privacy.badge": "数据不离开你的设备",
   "tool.privacy.detail": "本页面没有任何上传接口，处理全部在浏览器内完成。",
-
   "tool.error.unsupported": "不支持该文件类型，请使用 JPG、PNG、WebP、GIF、BMP、AVIF 或 HEIC。",
   "tool.error.too_large": "图片过大，无法在浏览器中处理，请使用 {mp} 百万像素以下的图片。",
   "tool.error.model_load": "本地模型加载失败，请检查网络后重试。",
@@ -152,5 +136,28 @@
   "tool.mask.apply": "应用",
   "tool.mask.cancel": "取消",
   "tool.mask.reset": "清空笔画",
-  "tool.mask.hint": "擦除去掉残留背景；还原把原图像素画回来，适合模型切得太狠的发丝。"
+  "tool.mask.hint": "擦除去掉残留背景；还原把原图像素画回来，适合模型切得太狠的发丝。",
+  "common.breadcrumb.home": "首页",
+  "landing.verify.title": "不用只听我们说",
+  "landing.verify.description": "花一分钟做三项检查，就能确认照片从没离开过这台设备。",
+  "landing.verify.network.title": "看一眼 Network 面板",
+  "landing.verify.network.description": "打开开发者工具的 Network 面板，再抠一张图。你只会看到模型下载一次，看不到任何带着图片的请求。",
+  "landing.verify.offline.title": "断开 Wi‑Fi",
+  "landing.verify.offline.description": "处理完第一张图后断网，再拖入一张。工具照常工作，下方的标识会变成「离线」。",
+  "landing.verify.source.title": "直接看源码",
+  "landing.verify.source.description": "整个网站在 GitHub 上开源。你找不到上传接口，因为根本没有能接收图片的服务器。",
+  "tool.result.bg_image": "换一张",
+  "tool.result.bg_image_choose": "用自己的照片做背景",
+  "tool.result.bg_blur": "把原背景虚化",
+  "tool.result.shadow": "投影",
+  "tool.upgrade.downloading": "高清模型正在后台下载 · {percent}%",
+  "tool.upgrade.ready": "高清模型已就绪，重新处理这张图可以得到更细的边缘。",
+  "tool.upgrade.rerun": "用高清模型重做",
+  "tool.history.title": "最近处理",
+  "tool.history.note": "只保存在这个浏览器里",
+  "tool.history.clear": "清空",
+  "tool.history.off": "关闭",
+  "tool.history.on": "在这个浏览器里保存最近的结果",
+  "tool.history.remove": "从最近记录中删除",
+  "tool.privacy.offline": "已离线，仍在本机正常处理"
 }

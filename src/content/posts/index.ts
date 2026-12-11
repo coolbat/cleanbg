@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 
+import { localeIntlTags } from '@/config/locale';
 import { baseLocale } from '@/paraglide/runtime.js';
 
 /**
@@ -24,6 +25,8 @@ export type BlogPostMeta = {
   title: string;
   description: string;
   created_at: string;
+  /** Last substantive edit (YYYY-MM-DD). Drives dateModified and sitemap lastmod. */
+  updated_at?: string;
   author_name?: string;
   author_image?: string;
   image?: string;
@@ -41,12 +44,17 @@ export type BlogPost = {
   image?: string;
   /** ISO date string — serializable across loader/server-fn boundaries */
   createdAt: string;
+  /** ISO date string; equals createdAt when the post was never updated. */
+  updatedAt: string;
   authorName?: string;
   authorImage?: string;
   source: 'local';
 };
 
-export type BlogPostDetail = BlogPost;
+export type BlogPostDetail = BlogPost & {
+  /** Locales that have their own MDX file for this post (hreflang targets). */
+  locales: string[];
+};
 
 // Eagerly bundle the local MDX posts (small markdown files), mirroring the
 // static-pages pattern. Keys are absolute from the project root.
@@ -68,6 +76,15 @@ export function loadLocalPost(
   );
 }
 
+/** Locales with a dedicated `<slug>.<locale>.mdx` file. */
+export function postLocales(slug: string): string[] {
+  if (!BLOG_POST_SLUGS.includes(slug)) return [];
+  const prefix = `/src/content/posts/${slug}.`;
+  return Object.keys(postModules)
+    .filter((key) => key.startsWith(prefix) && key.endsWith('.mdx'))
+    .map((key) => key.slice(prefix.length, -'.mdx'.length));
+}
+
 function localPostToItem(slug: string, meta: BlogPostMeta): BlogPost {
   return {
     slug,
@@ -75,6 +92,7 @@ function localPostToItem(slug: string, meta: BlogPostMeta): BlogPost {
     description: meta.description,
     image: meta.image,
     createdAt: new Date(meta.created_at).toISOString(),
+    updatedAt: new Date(meta.updated_at ?? meta.created_at).toISOString(),
     authorName: meta.author_name,
     authorImage: meta.author_image,
     source: 'local',
@@ -96,9 +114,10 @@ export function getLocalPosts(locale: string): BlogPost[] {
 }
 
 export function formatPostDate(dateIso: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale === 'zh' ? 'zh-CN' : 'en-US', {
+  const longMonth = locale === 'zh' || locale === 'ja';
+  return new Intl.DateTimeFormat(localeIntlTags[locale] ?? 'en-US', {
     year: 'numeric',
-    month: locale === 'zh' ? 'long' : 'short',
+    month: longMonth ? 'long' : 'short',
     day: 'numeric',
   }).format(new Date(dateIso));
 }

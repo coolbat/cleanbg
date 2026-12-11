@@ -6,7 +6,9 @@
 export type BackgroundFill =
   | { type: 'transparent' }
   | { type: 'color'; color: string }
-  | { type: 'image'; image: CanvasImageSource; fit?: 'cover' | 'contain' };
+  | { type: 'image'; image: CanvasImageSource; fit?: 'cover' | 'contain' }
+  /** The original photo, heavily blurred, behind the subject (portrait look). */
+  | { type: 'blur'; image: CanvasImageSource };
 
 export type ExportFormat = 'image/png' | 'image/webp' | 'image/jpeg';
 
@@ -23,6 +25,8 @@ export interface ExportOptions {
   square?: boolean;
   /** Middle of the downloaded filename, e.g. `photo-white.jpg`. */
   filenameTag?: string;
+  /** Soft drop shadow under the subject. */
+  shadow?: boolean;
 }
 
 function makeCanvas(width: number, height: number): OffscreenCanvas | HTMLCanvasElement {
@@ -42,6 +46,14 @@ function context2d(canvas: OffscreenCanvas | HTMLCanvasElement) {
   return ctx;
 }
 
+function sourceSize(image: CanvasImageSource): { width: number; height: number } {
+  if ('videoWidth' in image) return { width: image.videoWidth, height: image.videoHeight };
+  if ('naturalWidth' in image) return { width: image.naturalWidth, height: image.naturalHeight };
+  const sized = image as { width: number | { baseVal: { value: number } }; height: number | { baseVal: { value: number } } };
+  const read = (v: number | { baseVal: { value: number } }) => (typeof v === 'number' ? v : v.baseVal.value);
+  return { width: read(sized.width), height: read(sized.height) };
+}
+
 function drawCover(
   ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D,
   image: CanvasImageSource,
@@ -49,30 +61,96 @@ function drawCover(
   height: number,
   fit: 'cover' | 'contain',
 ) {
-  const iw = 'videoWidth' in image ? image.videoWidth : (image as { width: number }).width;
-  const ih = 'videoHeight' in image ? image.videoHeight : (image as { height: number }).height;
+  const { width: iw, height: ih } = sourceSize(image);
   const scale = fit === 'cover' ? Math.max(width / iw, height / ih) : Math.min(width / iw, height / ih);
   const dw = iw * scale;
   const dh = ih * scale;
   ctx.drawImage(image, (width - dw) / 2, (height - dh) / 2, dw, dh);
 }
 
-/** Draw the cutout (with background) onto a canvas of the same size. */
-export function renderCutout(
-  cutout: ImageBitmap,
-  background: BackgroundFill = { type: 'transparent' },
+/**
+ * A strong blur that works on every canvas implementation (Safari has no
+ * `ctx.filter`): shrink the photo to a few percent of its size in two smooth
+ * steps, then scale it back up.
+ */
+function blurredCover(
+  image: CanvasImageSource,
+  width: number,
+  height: number,
 ): OffscreenCanvas | HTMLCanvasElement {
-  const { width, height } = cutout;
-  const canvas = makeCanvas(width, height);
-  const ctx = context2d(canvas);
+  const steps = [0.25, 0.03];
+  let current: OffscreenCanvas | HTMLCanvasElement | null = null;
+  for (const factor of steps) {
+    const w = Math.max(2, Math.round(width * factor));
+    const h = Math.max(2, Math.round(height * factor));
+    const next = makeCanvas(w, h);
+    const ctx = context2d(next);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    if (current) ctx.drawImage(current, 0, 0, w, h);
+    else drawCover(ctx, image, w, h, 'cover');
+    current = next;
+  }
+  const out = makeCanvas(width, height);
+  const ctx = context2d(out);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(current!, 0, 0, width, height);
+  return out;
+}
+
+function paintBackground(
+  ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D,
+  background: BackgroundFill,
+  width: number,
+  height: number,
+) {
   if (background.type === 'color') {
     ctx.fillStyle = background.color;
     ctx.fillRect(0, 0, width, height);
   } else if (background.type === 'image') {
     drawCover(ctx, background.image, width, height, background.fit ?? 'cover');
+  } else if (background.type === 'blur') {
+    ctx.drawImage(blurredCover(background.image, width, height), 0, 0);
+  }
+}
+
+/** Draw the cutout on a clear canvas of the same size, optionally with a shadow. */
+function renderSubject(cutout: ImageBitmap, shadow = false): OffscreenCanvas | HTMLCanvasElement {
+  const { width, height } = cutout;
+  const canvas = makeCanvas(width, height);
+  const ctx = context2d(canvas);
+  if (shadow) {
+    const size = Math.max(width, height);
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    ctx.shadowBlur = Math.round(size * 0.03);
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = Math.round(size * 0.015);
   }
   ctx.drawImage(cutout, 0, 0);
   return canvas;
+}
+
+/** Draw the cutout (with background) onto a canvas of the same size. */
+export function renderCutout(
+  cutout: ImageBitmap,
+  background: BackgroundFill = { type: 'transparent' },
+  shadow = false,
+): OffscreenCanvas | HTMLCanvasElement {
+  const subject = renderSubject(cutout, shadow);
+  if (background.type === 'transparent') return subject;
+  return composeOver(subject, background);
+}
+
+function composeOver(
+  layer: OffscreenCanvas | HTMLCanvasElement,
+  background: BackgroundFill,
+): OffscreenCanvas | HTMLCanvasElement {
+  const out = makeCanvas(layer.width, layer.height);
+  const ctx = context2d(out);
+  paintBackground(ctx, background, layer.width, layer.height);
+  ctx.drawImage(layer, 0, 0);
+  return out;
 }
 
 function cropTransparent(
@@ -160,16 +238,18 @@ async function canvasToBlob(
 
 export async function exportCutout(cutout: ImageBitmap, options: ExportOptions = {}): Promise<Blob> {
   const format = options.format ?? 'image/png';
-  let background = options.background ?? { type: 'transparent' as const };
+  let background: BackgroundFill = options.background ?? { type: 'transparent' };
   if (format === 'image/jpeg' && background.type === 'transparent') {
     background = { type: 'color', color: '#ffffff' };
   }
-  let canvas = renderCutout(cutout, background);
+  // Crop, resize and pad the subject layer first, then paint the background
+  // under the final frame. (Cropping after filling would find no transparent
+  // border to trim.)
+  let canvas = renderSubject(cutout, options.shadow);
   if (options.cropToSubject) canvas = cropTransparent(canvas);
   if (options.maxDimension) canvas = fitLongest(canvas, options.maxDimension);
-  if (options.square) {
-    canvas = padToSquare(canvas, background.type === 'color' ? background.color : null);
-  }
+  if (options.square) canvas = padToSquare(canvas, null);
+  if (background.type !== 'transparent') canvas = composeOver(canvas, background);
   const quality =
     format === 'image/png' ? undefined : (options.quality ?? (format === 'image/jpeg' ? 0.92 : 0.92));
   return canvasToBlob(canvas, format, quality);
@@ -218,7 +298,12 @@ function uniqueName(used: Set<string>, name: string): string {
 }
 
 export async function zipCutouts(
-  items: { bitmap: ImageBitmap; name: string }[],
+  items: {
+    bitmap: ImageBitmap;
+    name: string;
+    /** Per-item background, e.g. each photo's own blurred original. */
+    background?: BackgroundFill;
+  }[],
   options: ExportOptions = {},
 ): Promise<Blob> {
   const JSZip = (await import('jszip')).default;
@@ -226,7 +311,10 @@ export async function zipCutouts(
   const used = new Set<string>();
   const format = options.format ?? 'image/png';
   for (const item of items) {
-    const blob = await exportCutout(item.bitmap, options);
+    const blob = await exportCutout(item.bitmap, {
+      ...options,
+      background: item.background ?? options.background,
+    });
     zip.file(uniqueName(used, suggestFilename(item.name, format, options.filenameTag)), blob);
   }
   return zip.generateAsync({ type: 'blob' });

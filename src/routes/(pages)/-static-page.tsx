@@ -31,6 +31,14 @@ function loadPage(slug: string, locale: string): PageModule | null {
   );
 }
 
+/** Locales with their own copy of a static page. */
+function pageLocales(slug: string): string[] {
+  const prefix = `/src/content/pages/${slug}.`;
+  return Object.keys(pages)
+    .filter((key) => key.startsWith(prefix))
+    .map((key) => key.slice(prefix.length, -'.mdx'.length));
+}
+
 type LoaderData = { meta: PageMeta; slug: string; locale: string };
 
 // Shared route options for static MDX pages. Each page gets its own
@@ -48,8 +56,11 @@ export function staticPageRouteOptions(slug: string) {
     head: ({ loaderData }: { loaderData?: LoaderData }) => {
       if (!loaderData) return {};
       const { meta, locale } = loaderData;
+      const available = pageLocales(slug);
+      // Untranslated locales render the English page; canonicalise to it.
+      const contentLocale = available.includes(locale) ? locale : baseLocale;
       const canonical = localizeUrl(`${envConfigs.app_url}/${slug}`, {
-        locale: locale as ReturnType<typeof getLocale>,
+        locale: contentLocale as ReturnType<typeof getLocale>,
       }).href;
       return {
         meta: [
@@ -57,7 +68,7 @@ export function staticPageRouteOptions(slug: string) {
         ],
         links: [
           { rel: 'canonical', href: canonical },
-          ...localeAlternateLinks(`/${slug}`),
+          ...localeAlternateLinks(`/${slug}`, available),
         ],
       };
     },

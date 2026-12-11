@@ -23,12 +23,23 @@ describe('shortPathTarget', () => {
     assert.equal(shortPathTarget('/zh/contact/'), '/zh');
   });
 
+  it('maps remove.bg aliases to the alternative page in every locale', () => {
+    assert.equal(shortPathTarget('/remove-bg'), '/remove-bg-alternative');
+    assert.equal(shortPathTarget('/removebg/'), '/remove-bg-alternative');
+    assert.equal(shortPathTarget('/remove-bg-alternatives'), '/remove-bg-alternative');
+    assert.equal(shortPathTarget('/es/remove-bg'), '/es/remove-bg-alternative');
+    assert.equal(shortPathTarget('/ja/about'), '/ja');
+  });
+
   it('leaves canonical and unknown paths alone', () => {
     assert.equal(shortPathTarget('/'), null);
     assert.equal(shortPathTarget('/zh'), null);
     assert.equal(shortPathTarget('/privacy-policy'), null);
     assert.equal(shortPathTarget('/zh/privacy-policy'), null);
     assert.equal(shortPathTarget('/blog'), null);
+    assert.equal(shortPathTarget('/es'), null);
+    assert.equal(shortPathTarget('/xx/privacy'), null);
+    assert.equal(shortPathTarget('/remove-bg-alternative'), null);
   });
 });
 

@@ -9,9 +9,16 @@ import { envConfigs } from '@/config';
 import { formatPostDate, loadLocalPost } from '@/content/posts';
 import { getBlogPostFn } from '@/content/posts/server';
 import { Link } from '@/core/i18n/navigation';
-import { localeAlternateLinks, shareMeta } from '@/lib/seo';
+import {
+  breadcrumbJsonLd,
+  localeAlternateLinks,
+  localizedUrl,
+  ogImageUrl,
+  organizationJsonLd,
+  shareMeta,
+} from '@/lib/seo';
 import { m } from '@/paraglide/messages.js';
-import { getLocale, localizeUrl } from '@/paraglide/runtime.js';
+import { baseLocale, getLocale } from '@/paraglide/runtime.js';
 
 export const Route = createFileRoute('/blog/$slug')({
   loader: async ({ params }) => {
@@ -25,9 +32,12 @@ export const Route = createFileRoute('/blog/$slug')({
   head: ({ loaderData }) => {
     if (!loaderData) return {};
     const { locale, post } = loaderData;
-    const canonical = localizeUrl(`${envConfigs.app_url}/blog/${post.slug}`, {
-      locale: locale as any,
-    }).href;
+    // A locale without its own MDX file renders the English post; point the
+    // canonical at the English URL so the fallback is not indexed twice.
+    const contentLocale = post.locales.includes(locale) ? locale : baseLocale;
+    const canonical = localizedUrl(`/blog/${post.slug}`, contentLocale);
+    const blogUrl = localizedUrl('/blog', contentLocale);
+    const homeUrl = localizedUrl('/', contentLocale);
     return {
       meta: shareMeta(
         `${post.title} | ${envConfigs.app_name}`,
@@ -36,7 +46,32 @@ export const Route = createFileRoute('/blog/$slug')({
       ),
       links: [
         { rel: 'canonical', href: canonical },
-        ...localeAlternateLinks(`/blog/${post.slug}`),
+        ...localeAlternateLinks(`/blog/${post.slug}`, post.locales),
+      ],
+      scripts: [
+        {
+          type: 'application/ld+json',
+          children: JSON.stringify([
+            {
+              '@context': 'https://schema.org',
+              '@type': 'BlogPosting',
+              headline: post.title,
+              description: post.description,
+              datePublished: post.createdAt,
+              dateModified: post.updatedAt,
+              inLanguage: contentLocale,
+              mainEntityOfPage: canonical,
+              image: post.image ? new URL(post.image, homeUrl).href : ogImageUrl(),
+              author: organizationJsonLd(),
+              publisher: organizationJsonLd(),
+            },
+            breadcrumbJsonLd([
+              { name: m['common.breadcrumb.home']({}, { locale: contentLocale as any }), url: homeUrl },
+              { name: m['blog.title']({}, { locale: contentLocale as any }), url: blogUrl },
+              { name: post.title, url: canonical },
+            ]),
+          ]),
+        },
       ],
     };
   },

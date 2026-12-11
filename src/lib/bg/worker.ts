@@ -10,6 +10,8 @@ import {
   firstUsable,
   getEngine,
   inferMask,
+  isEngineCached,
+  isEngineReady,
   markEngineFailed,
   type Engine,
   type LoadProgress,
@@ -41,6 +43,13 @@ import {
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 let plan: EngineChoice[] = [];
 const cancelled = new Set<number>();
+
+// Fast start: when the best engine is the large BEN2 model and its weights
+// are not on the device yet, the first images run on BiRefNet-lite (less
+// than half the download) and BEN2 is fetched in the background once the
+// user has a result. Later images switch to BEN2 as soon as it is ready.
+let pendingUpgrade: EngineChoice | null = null;
+let upgradeStarted = false;
 
 function post(message: WorkerToMainMessage, transfer: Transferable[] = []) {
   ctx.postMessage(message, transfer);
@@ -101,20 +110,63 @@ function progressReporter(id: number) {
  * Walk the plan until an engine loads. Failed engines are remembered and
  * reported to the main thread (which persists WebGPU failures).
  */
+/**
+ * Engines this request may use. Skips a cold BEN2 (not loaded, not cached)
+ * in favour of the lite model and queues BEN2 as a background upgrade.
+ */
+async function startupCandidates(): Promise<EngineChoice[]> {
+  const preferred = firstUsable(plan);
+  if (!preferred || preferred.model !== 'ben2' || isEngineReady(preferred)) return plan;
+  const rest = plan.filter((choice) => choice.model !== 'ben2');
+  if (!firstUsable(rest)) return plan;
+  // An upgrade already downloading: keep using lite rather than wait on it.
+  if (upgradeStarted) return rest;
+  if (await isEngineCached(preferred)) return plan;
+  pendingUpgrade = preferred;
+  return rest;
+}
+
+/** Fetch the queued HD engine in the background. Idempotent. */
+function startUpgrade() {
+  const target = pendingUpgrade;
+  if (!target || upgradeStarted) return;
+  pendingUpgrade = null;
+  upgradeStarted = true;
+  let reported = 0;
+  post({ type: 'upgrade', status: { state: 'downloading', progress: 0, engine: target } });
+  getEngine(target, (value, phase) => {
+    const progress = phase === 'download' ? value * 0.95 : 0.97;
+    if (progress - reported < 0.01) return;
+    reported = progress;
+    post({ type: 'upgrade', status: { state: 'downloading', progress, engine: target } });
+  })
+    .then(() => {
+      post({ type: 'upgrade', status: { state: 'ready', progress: 1, engine: target } });
+    })
+    .catch((error) => {
+      reportEngineFailure(target, error, 'load');
+      post({ type: 'upgrade', status: { state: 'failed', progress: 0, engine: target } });
+    });
+}
+
 async function acquireEngine(
   id: number,
   report: ReturnType<typeof progressReporter>,
   range: [number, number],
 ): Promise<Engine> {
   let lastError: unknown;
+  const candidates = await startupCandidates();
   for (;;) {
     throwIfCancelled(id);
-    const choice = firstUsable(plan);
+    const choice = firstUsable(candidates);
     if (!choice) break;
     const [from, to] = range;
+    // Cached weights still stream through the download callback; label them
+    // as a cache load so the UI and the funnel analytics tell the two apart.
+    const cached = isEngineReady(choice) || (await isEngineCached(choice));
     const onLoad: LoadProgress = (value, phase) => {
       report(
-        phase === 'download' ? 'downloading' : 'initializing',
+        phase === 'download' ? (cached ? 'loading' : 'downloading') : 'initializing',
         from + value * (to - from),
         choice,
       );
@@ -262,6 +314,8 @@ async function handleRemove(id: number, bitmap: ImageBitmap, quality: RemovalQua
       },
       [result],
     );
+    // The user has a cutout now; spend the idle bandwidth on the HD model.
+    startUpgrade();
   } catch (error) {
     const err =
       error instanceof BackgroundRemovalError
@@ -295,7 +349,11 @@ ctx.onmessage = (event: MessageEvent<MainToWorkerMessage>) => {
   switch (msg.type) {
     case 'init': {
       configureEngines(
-        { hints: msg.config.hints, modelHost: msg.config.modelHost },
+        {
+          hints: msg.config.hints,
+          modelHost: msg.config.modelHost,
+          warmEngines: msg.config.warmEngines,
+        },
         msg.config.disabledEngines,
       );
       plan = planEngines(msg.config.hints, { hasModelHost: Boolean(msg.config.modelHost) });

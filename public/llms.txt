@@ -2,11 +2,12 @@
 
 > Free in-browser background remover. Photos are never uploaded.
 
-Processing uses MIT-licensed ONNX models (BEN2, BiRefNet Lite) via Transformers.js and ONNX Runtime Web in a Web Worker on your device. There is no image upload API. Chinese pages live under /zh/.
+Processing uses MIT-licensed ONNX models (BEN2, BiRefNet Lite) via Transformers.js and ONNX Runtime Web in a Web Worker on your device. There is no image upload API. Tool pages are written for each language under /zh/, /es/, /pt/, /de/, /fr/, /ja/ and /id/; blog posts are in English and Chinese.
 
 ## Tool
 
 - [CleanBG background remover](https://cleanbg.app/): Remove image backgrounds in your browser; images stay on your device.
+- [remove.bg alternative](https://cleanbg.app/remove-bg-alternative): remove.bg closed on 1 December 2026; a free, no-upload replacement with a feature comparison.
 - [White background](https://cleanbg.app/white-background): Export cutouts on a white background for product and profile photos.
 - [Transparent PNG](https://cleanbg.app/transparent-png): Export a transparent PNG cutout from a photo.
 - [Logo background removal](https://cleanbg.app/logo): Remove backgrounds from logos in the browser.
@@ -24,7 +25,7 @@ Processing uses MIT-licensed ONNX models (BEN2, BiRefNet Lite) via Transformers.
 - [Remove backgrounds from product photos](https://cleanbg.app/blog/remove-background-from-product-photos): A browser-based workflow for product image cutouts and exports.
 - [Batch-remove backgrounds in the browser](https://cleanbg.app/blog/batch-remove-backgrounds-in-browser): Describes local image queues, mask editing, and ZIP downloads.
 - [CleanBG vs remove.bg vs Canva](https://cleanbg.app/blog/cleanbg-vs-remove-bg-and-canva): Compares background removal tools, including privacy, cost, and batch workflows.
-- [remove.bg shutdown and alternatives](https://cleanbg.app/blog/remove-bg-shutting-down-alternative): Covers the announced shutdown and options for continuing background removal.
+- [remove.bg shutdown and alternatives](https://cleanbg.app/blog/remove-bg-shutting-down-alternative): What happened when remove.bg closed on 1 December 2026 (credits, API, plugins) and how to keep removing backgrounds without uploads.
 
 ## Optional
 

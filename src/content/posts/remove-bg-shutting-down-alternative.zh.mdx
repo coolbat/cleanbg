@@ -1,19 +1,20 @@
 export const meta = {
-  title: 'remove.bg 将于 2026 年 12 月 1 日关站——这里有一个不上传照片的免费替代品',
+  title: 'remove.bg 已于 2026 年 12 月 1 日关站——一个不上传照片的免费替代品',
   description:
-    'remove.bg 正在并入 Canva，独立网站将于 2026 年 12 月 1 日关闭。本文说明有哪些变化、积分和 API 怎么办，以及如何在不把图片传到云端的前提下继续免费抠图。',
+    'remove.bg 独立网站已于 2026 年 12 月 1 日关闭并并入 Canva。积分、订阅和 API 后来怎么处理，以及如何在不把图片传到云端的前提下继续免费抠图。',
   created_at: '2026-09-18',
+  updated_at: '2026-12-11',
   author_name: 'CleanBG',
 };
 
-## remove.bg 官方公告了什么
+## 2026 年 12 月 1 日发生了什么
 
-根据 remove.bg 官方 FAQ，独立网站将于 **2026 年 12 月 1 日 9:00（欧洲中部时间）**起不再提供服务。背景移除功能将并入 Canva——Canva 早在 2021 年就收购了 remove.bg。要点如下：
+remove.bg 独立网站按其 FAQ 的公告，于 **2026 年 12 月 1 日 9:00（欧洲中部时间）**下线。背景移除功能并入了 Canva——Canva 在 2021 年收购了 remove.bg。根据 [Canva 帮助中心](https://www.canva.com/help/removebg-migrated-to-canva/)：
 
-- **普通用户**被引导至 Canva 编辑器内置的 Background Remover。
-- **自助 API 用户**被引导至 Leonardo.Ai（同属 Canva），认证方式和请求格式都不同。
-- **企业级 API 合同**不受影响。
-- **未使用的按量付费积分将在关站时作废**——12 月 1 日之前请用完。
+- **网站用户**被引导到 Canva 编辑器里的 Background Remover。
+- **自助 API** 从 12 月 1 日起不再接受请求，程序化抠图迁到 Leonardo.Ai 的 API（同属 Canva），认证方式和请求格式都不同。
+- **企业级 API 合同**单独处理，按原合同继续。
+- **未用完的按量付费积分已于 12 月 1 日作废**。年度订阅持续到当天，剩余时间自动退款；月度订阅到期自动结束。
 
 如果你之前只是用 remove.bg 快速抠一两张图，新流程意味着每次都要打开一个完整的设计编辑器，而且对很多人来说还需要 Canva 订阅。
 
@@ -33,7 +34,7 @@ remove.bg 在三个方面树立了很高的标准：快、边缘（尤其是头�
 
 1. 首次访问时，浏览器会下载模型权重（根据硬件约 100–220 MB）并缓存，每台设备只需一次。
 2. 你拖入的每一张图片都在你机器上的 Web Worker 中处理。网站没有任何上传接口——你可以在浏览器 Network 面板确认，或在模型加载后直接断网。
-3. 得到原图分辩率的透明 PNG（或 WebP），可选纯色或自定义背景。
+3. 得到原图分辨率的透明 PNG（或 WebP），可选纯色或自定义背景。
 
 ## 效果对比如何
 
@@ -41,11 +42,11 @@ remove.bg 在三个方面树立了很高的标准：快、边缘（尤其是头�
 
 速度取决于设备。在桌面版 Chrome 或 Edge 搭配较新的 GPU 时，每张图大约一到两秒。Safari、Firefox 和手机会回退到 CPU 上的轻量模型，速度稍慢，但同样完全本地。
 
-## 迁移清单
+## 如果你之前在用 remove.bg
 
-- 在 **2026 年 12 月 1 日**前用完剩余的 remove.bg 积分。
-- 如果你依赖 remove.bg API，请为 Leonardo.Ai 不同的认证和响应格式做准备，或者把批量任务迁到本地工具。
-- 收藏一个浏览器端抠图工具，避免关站后被卡住。CleanBG 缓存后可离线使用。常见导出：[白底](/zh/white-background)、[透明 PNG](/zh/transparent-png)、[iPhone HEIC](/zh/iphone-heic)。
+- **积分：**按量付费积分不会转移到任何地方。如果还需要发票或用量记录，Canva 帮助中心建议联系其客服。
+- **API 和插件：**自助 API 和 remove.bg 的各类集成都在 12 月 1 日停止。脚本需要迁到 Leonardo.Ai 的 API，或者把批量任务换成本地工具。CleanBG 没有 API，但可以在一个浏览器标签页里批量处理几十张图并打包成 ZIP 下载。
+- **日常抠图：**收藏一个浏览器端工具即可。CleanBG 缓存模型后可离线使用。常见导出：[白底](/zh/white-background)、[透明 PNG](/zh/transparent-png)、[iPhone HEIC](/zh/iphone-heic)。[remove.bg 替代品页面](/zh/remove-bg-alternative)逐项对比了两者的功能。
 
 ## CleanBG 为什么能一直免费
 
